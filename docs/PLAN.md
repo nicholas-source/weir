@@ -23,7 +23,8 @@ Deadline source: the Stellar Hacks: Full Orbit page on DoraHacks ("The DoraHacks
 - [x] Build rules in `AGENTS.md`; STATE, PLAN, DECISIONS, EVIDENCE and CONTEXT in `docs/` — done when a fresh session can answer what this is, what's true, what's next and what's decided from the repo alone
 - [x] Weekday oracle feed check (testnet vs mainnet) — done: E-002
 - [x] Check the Full Orbit builds gallery for another entry named Weir — done: D-008 (gallery private; no Stellar project named Weir)
-- [ ] Design direction locked — done when three directions are rendered at 375 and 1440 px on real testnet data, one is chosen by screenshot, and the choice and the alternatives are recorded in DECISIONS
+- [x] Design direction chosen — D-009
+- [ ] The fused first screen (D-009) rendered at 375 and 1440 px on real testnet data and signed off by screenshot
 
 ### M1 · Walking skeleton
 

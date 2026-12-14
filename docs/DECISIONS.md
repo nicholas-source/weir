@@ -62,3 +62,17 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Decision:** Keep Weir.
 **Evidence (2026-12-14, 17:15 UTC):** The gallery lists 48 builds but is private ("Submissions are set private by the hackathon organizer"), so entry names cannot be read. GitHub repositories named weir created since 2026-11-25: none use Stellar or Soroban. The closest in category are a stop-order program on Solana (Valorian0108/weir) and a tranche vault on Cardano (figazainc/weir); the rest are unrelated (a model gateway, a Wayland status bar, a hydraulics study, a trading-signal compiler, a payment-events pipeline, an agent-safety tool). `weir stellar` and `weir soroban`: no repositories. CoinGecko: no WEIR token.
 **Consequences:** Two DeFi projects on other chains share the name, so the README and the first screen always pair it with what it does on Stellar ("FX protection for stablecoin invoices"). Revisit only if a Stellar project named Weir appears.
+
+## D-009 · Design direction: the ceiling number over a weir scene, with a minted cover note as the receipt · 2026-12-14 · accepted
+
+**Context:** Three directions were rendered on the same real testnet data (EUR/USD from the Reflector fiat oracle, including the overnight stale stretch) at 375 and 1440 px: A, a staff gauge on a dark river; B, a security-printed cover note on paper; C, a single "costs at most" number with the invoice-cost line.
+**Decision:** C's structure in A's world, with B as the receipt.
+- First screen: the maximum the invoice can cost, as one large number, with the thesis as the lede.
+- The chart is a scene, not an instrument: invoice cost drawn as water rising against a weir wall whose crest is the ceiling. A's palette (deep river ground, crest red, foam) and its hatched stale state. A small staff scale on the chart's edge.
+- After purchase, the cover is a note in B's material, made to look minted: a fine two-colour guilloché generated from the cover's terms, a microtext border carrying the cover's ID, and a seal stating the locked amount.
+- Type: Bricolage Grotesque for the number and headings, Newsreader for reading text and the receipt; a monospace only for addresses and hashes.
+- Provenance belongs to the object: each point on the water line opens its oracle record (slot time, value, contract).
+- One wordmark: lower-case "weir".
+**Alternatives:** A alone (an instrument as hero; the staff gauge duplicates the chart, and the condensed capitals over-shout a long thesis). B alone (a calm document as first screen; least distinctive). C alone (a pale card with a grotesque and a monospace reads as a generic finance dashboard).
+**Consequences:** The fused first screen is rendered and signed off by screenshot before product UI code; the signature component is then built three ways on real data at M1.
+**Evidence:** Specimens and screenshots kept in the private design folder.
