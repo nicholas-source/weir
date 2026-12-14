@@ -90,6 +90,9 @@ export type Cover = {
 };
 
 export const readVault = () => simulate<VaultState>(CONTRACTS.vault, "state");
+export const readSeriesCount = () => simulate<number>(CONTRACTS.vault, "series_count");
+/** Simulates a settlement call without signing: resolves when it would succeed, rejects with the contract's reason. */
+export const precheck = (method: "fix" | "void", series: number) => simulate<unknown>(CONTRACTS.vault, method, u32(series));
 export const readSeries = (id: number) => simulate<Series>(CONTRACTS.vault, "series", u32(id));
 export const readCover = (id: number) => simulate<Cover>(CONTRACTS.vault, "cover", u32(id));
 export const readQuote = (series: number, notional: bigint) =>

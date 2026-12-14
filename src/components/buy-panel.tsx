@@ -8,7 +8,7 @@ import { explain } from "@/lib/errors";
 import { short, usd0, usd2 } from "@/lib/format";
 import { CONTRACTS } from "@/lib/network";
 import type { Balances } from "@/lib/tx";
-import type { Wallet } from "@/lib/wallet";
+import { WalletPicker, useWallet } from "./wallet-context";
 
 const UNIT = 10_000_000;
 const PX = 1e14;
@@ -19,9 +19,10 @@ type Step = "closed" | "wallets" | "ready";
 /** Buying cover from a browser wallet: connect, get test USDC if needed, quote, buy, and see the
  *  cover note read back from the chain. Every step is a real testnet transaction or read. */
 export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { series: number; strike: number; defaultNotional: number; freeAssets: number }) {
-  const [step, setStep] = useState<Step>("closed");
-  const [wallets, setWallets] = useState<Wallet[] | null>(null);
-  const [address, setAddress] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const wallet = useWallet();
+  const address = wallet.address;
+  const step: Step = !open ? "closed" : address ? "ready" : "wallets";
   const [bal, setBal] = useState<Balances | null>(null);
   const [notional, setNotional] = useState(defaultNotional);
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -30,17 +31,10 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
   const [bought, setBought] = useState<{ hash: string; note: NoteData } | null>(null);
   const [funded, setFunded] = useState<string | null>(null);
 
-  const open = async () => {
-    setStep("wallets");
+  const openPanel = async () => {
+    setOpen(true);
     setError(null);
-    if (!wallets) {
-      try {
-        const { listWallets } = await import("@/lib/wallet");
-        setWallets(await listWallets());
-      } catch (e) {
-        setError(explain(e instanceof Error ? e.message : String(e)));
-      }
-    }
+    await wallet.loadWallets();
   };
 
   const refreshBalances = useCallback(async (addr: string) => {
@@ -48,21 +42,19 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
     setBal(await balances(addr));
   }, []);
 
-  const choose = async (w: Wallet) => {
-    setError(null);
-    setBusy(`Waiting for ${w.name}…`);
-    try {
-      const { connect } = await import("@/lib/wallet");
-      const addr = await connect(w.id);
-      setAddress(addr);
-      setStep("ready");
-      await refreshBalances(addr);
-    } catch (e) {
-      setError(explain(e instanceof Error ? e.message : String(e)));
-    } finally {
-      setBusy(null);
-    }
-  };
+  // Balances for the connected account, re-read whenever the account changes.
+  useEffect(() => {
+    if (!address || !open) return;
+    let live = true;
+    (async () => {
+      const { balances } = await import("@/lib/tx");
+      const b = await balances(address);
+      if (live) setBal(b);
+    })().catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [address, open]);
 
   // A live quote for the amount typed, from the vault's own quote function.
   useEffect(() => {
@@ -159,7 +151,7 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <button
             type="button"
-            onClick={open}
+            onClick={openPanel}
             className="min-h-[52px] rounded-xl bg-crest px-6 font-head text-[1.08rem] font-bold text-[oklch(0.2_0.04_35)] transition-transform active:scale-[0.98] max-sm:w-full"
           >
             Lock this ceiling
@@ -172,39 +164,7 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
         <section aria-label="Buy cover" className="rounded-2xl border border-rule bg-river-raised p-4 sm:p-5">
           {step === "wallets" && (
             <>
-              <h2 className="font-head text-ask font-semibold">Connect a testnet wallet</h2>
-              {!wallets && !error && <p className="mt-3 text-small text-mist">Loading wallets…</p>}
-              {wallets && (
-                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {wallets.map((w) => (
-                    <li key={w.id}>
-                      {w.isAvailable ? (
-                        <button
-                          type="button"
-                          onClick={() => choose(w)}
-                          disabled={busy !== null}
-                          className="flex min-h-12 w-full items-center gap-3 rounded-lg border border-rule px-3 text-left font-head font-semibold hover:border-mist disabled:opacity-60"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={w.icon} alt="" width={24} height={24} className="size-6 rounded" />
-                          {w.name}
-                        </button>
-                      ) : (
-                        <a
-                          href={w.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex min-h-12 w-full items-center gap-3 rounded-lg border border-dashed border-rule px-3 font-head text-mist"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={w.icon} alt="" width={24} height={24} className="size-6 rounded opacity-60" />
-                          {w.name} <span className="ml-auto text-label">install</span>
-                        </a>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <WalletPicker />
               <details className="mt-4 text-small text-mist">
                 <summary className="min-h-11 cursor-pointer py-2 font-head font-semibold">No wallet? Buy from a terminal instead</summary>
                 <BuyCommand vault={CONTRACTS.vault} series={series} notional={notional} maxPremium={quote?.premium ?? 0} inline />
@@ -281,8 +241,8 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
           )}
 
           <div aria-live="polite" className="mt-3 min-h-6 text-small">
-            {busy && <p className="text-mist">{busy}</p>}
-            {error && <p className="text-spill">{error}</p>}
+            {(busy ?? wallet.busy) && <p className="text-mist">{busy ?? wallet.busy}</p>}
+            {(error ?? wallet.error) && <p className="text-spill">{error ?? wallet.error}</p>}
           </div>
         </section>
       )}

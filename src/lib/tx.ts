@@ -121,3 +121,30 @@ export async function buyCover(
     throw new Error(explain(e instanceof Error ? e.message : String(e)));
   }
 }
+
+/** Calls a vault function from the connected wallet and returns its decoded result. */
+async function invokeVault(address: string, method: string, ...args: Parameters<Contract["call"]>[1][]): Promise<{ hash: string; result?: unknown }> {
+  const account = await server.getAccount(address);
+  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase })
+    .addOperation(new Contract(CONTRACTS.vault).call(method, ...args))
+    .setTimeout(60)
+    .build();
+  try {
+    const prepared = await server.prepareTransaction(tx);
+    return await submit(await sign(prepared.toXdr(), address));
+  } catch (e) {
+    throw new Error(explain(e instanceof Error ? e.message : String(e)));
+  }
+}
+
+/** Fixes an expired series from its expiry record. Anyone may call it; the contract reads every price. */
+export const fixSeries = (address: string, series: number) =>
+  invokeVault(address, "fix", nativeToScVal(series, { type: "u32" }));
+
+/** Voids a series whose fixing is refused or late, so every premium can be refunded. */
+export const voidSeries = (address: string, series: number) =>
+  invokeVault(address, "void", nativeToScVal(series, { type: "u32" }));
+
+/** Pays a cover's payout, or its refund, to the cover's owner. Anyone may call it. */
+export const claimCover = (address: string, cover: number) =>
+  invokeVault(address, "claim", nativeToScVal(cover, { type: "u32" }));
