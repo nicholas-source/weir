@@ -22,7 +22,8 @@ fn setup<'a>() -> Setup<'a> {
     let sac = env.register_stellar_asset_contract_v2(issuer);
     let usdc = TokenClient::new(&env, &sac.address());
     let usdc_admin = StellarAssetClient::new(&env, &sac.address());
-    let id = env.register(Vault, (sac.address(),));
+    let admin = Address::generate(&env);
+    let id = env.register(Vault, (admin, sac.address()));
     let vault = VaultClient::new(&env, &id);
     Setup {
         env,

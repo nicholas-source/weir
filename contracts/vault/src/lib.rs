@@ -18,8 +18,8 @@ pub const VIRTUAL_SHARES: i128 = 1_000_000;
 pub const VIRTUAL_ASSETS: i128 = 1;
 
 const DAY_IN_LEDGERS: u32 = 17_280;
-const TTL_THRESHOLD: u32 = 30 * DAY_IN_LEDGERS;
-const TTL_EXTEND_TO: u32 = 60 * DAY_IN_LEDGERS;
+pub(crate) const TTL_THRESHOLD: u32 = 30 * DAY_IN_LEDGERS;
+pub(crate) const TTL_EXTEND_TO: u32 = 60 * DAY_IN_LEDGERS;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -37,6 +37,20 @@ pub enum Error {
     Overflow = 5,
     /// The withdrawal is too small to return any assets.
     ZeroAssets = 6,
+    /// No series has this id.
+    SeriesNotFound = 7,
+    /// The series terms are inconsistent (shape, volatility or expiry slot).
+    InvalidTerms = 8,
+    /// The series no longer sells cover.
+    SeriesClosed = 9,
+    /// The oracle's latest record is too old to quote from.
+    StaleSpot = 10,
+    /// The premium is above the buyer's limit.
+    PremiumAboveLimit = 11,
+    /// The oracle has no price for this asset.
+    NoSpot = 12,
+    /// No cover has this id.
+    CoverNotFound = 13,
 }
 
 #[contracttype]
@@ -84,8 +98,10 @@ pub struct Vault;
 
 #[contractimpl]
 impl Vault {
-    /// Creates the vault for one settlement asset (USDC on Stellar).
-    pub fn __constructor(env: Env, asset: Address) {
+    /// Creates the vault for one settlement asset (USDC on Stellar). `admin`
+    /// may create series; it cannot move deposits or locked collateral.
+    pub fn __constructor(env: Env, admin: Address, asset: Address) {
+        cover::set_admin(&env, &admin);
         let store = env.storage().instance();
         store.set(&DataKey::Asset, &asset);
         store.set(&DataKey::TotalShares, &0_i128);
@@ -207,7 +223,6 @@ impl Vault {
 
 /// Locks `amount` of free assets behind newly sold cover. Refused when the
 /// vault's free assets cannot fund it in full.
-#[allow(dead_code)] // called by the cover logic, the next module in this crate
 pub(crate) fn lock(env: &Env, amount: i128) -> Result<(), Error> {
     if amount <= 0 {
         return Err(Error::InvalidAmount);
@@ -220,7 +235,7 @@ pub(crate) fn lock(env: &Env, amount: i128) -> Result<(), Error> {
 }
 
 /// Releases `amount` of locked collateral, after a cover is paid or voided.
-#[allow(dead_code)] // called by the cover logic, the next module in this crate
+#[allow(dead_code)] // called by fix and void, the next item
 pub(crate) fn unlock(env: &Env, amount: i128) -> Result<(), Error> {
     let current = locked(env);
     if amount <= 0 || amount > current {
@@ -232,7 +247,7 @@ pub(crate) fn unlock(env: &Env, amount: i128) -> Result<(), Error> {
 
 // ---- storage ----
 
-fn asset(env: &Env) -> Address {
+pub(crate) fn asset(env: &Env) -> Address {
     env.storage().instance().get(&DataKey::Asset).unwrap()
 }
 
@@ -244,7 +259,6 @@ fn locked(env: &Env) -> i128 {
     env.storage().instance().get(&DataKey::Locked).unwrap_or(0)
 }
 
-#[allow(dead_code)] // called through lock and unlock
 fn set_locked(env: &Env, value: i128) {
     env.storage().instance().set(&DataKey::Locked, &value);
 }
@@ -287,7 +301,7 @@ fn set_shares_of(env: &Env, provider: &Address, value: i128) {
     }
 }
 
-fn bump(env: &Env) {
+pub(crate) fn bump(env: &Env) {
     env.storage()
         .instance()
         .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
@@ -304,11 +318,14 @@ fn mul_div(a: i128, b: i128, d: i128) -> Result<i128, Error> {
     Ok(a.checked_mul(b).ok_or(Error::Overflow)? / d)
 }
 
+pub mod cover;
 pub mod pricing;
 #[cfg(test)]
 mod pricing_reference;
 
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod test_cover;
 #[cfg(test)]
 mod test_pricing;
