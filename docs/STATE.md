@@ -4,7 +4,7 @@ _Last verified: 2026-12-14 19:35 UTC at ae88dd0_
 
 **Thesis:** FX protection for stablecoin invoices: fully funded the moment it's sold, paid at a price neither side can move.
 **Milestone:** M1 · Walking skeleton (checkpoint 2026-12-20 18:00 UTC); M0 closed 2026-12-14 · **Deadline:** 2026-12-29 20:00 UTC
-**Next action:** Choose the signature variant (section, staff or ribbon) by screenshot; then move the scene under the number on phones, fix the audit warnings, and remove the lab route (PLAN, M1).
+**Next action:** Close M1: run the benchmark against the milestone, then detail M2 (wallet buy, the refusal path on the page, the vault view).
 **Blocked on:** nothing
 
 ## Works (verified this session)
@@ -28,7 +28,6 @@ _Last verified: 2026-12-14 19:35 UTC at ae88dd0_
 
 ## Broken or unverified
 
-- `llms.txt` is still the starter's placeholder; on phones the scene starts below the first screen (728 px of 812).
 - `src/lib/last-read.ts` is an unused starter file; its removal was left to the maintainer.
 - The EUR-versus-EURC divergence limit is not calibrated yet (one reading: about 9 bp). The web app has no tests yet; `npm test` is added with the first one.
 

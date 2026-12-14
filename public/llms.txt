@@ -2,8 +2,13 @@
 
 > FX protection for stablecoin invoices: fully funded the moment it's sold, paid at a price neither side can move.
 
-Replace this with two sentences on how it works, in the words of the product itself: what happens, and what checks it. AI screens and link previews read this before anything else.
+Weir sells capped FX cover on stablecoin invoices from a USDC vault on Stellar. Buying a cover locks its full maximum payout in the vault, and at expiry the payout is fixed from the Reflector oracle's record for that exact five-minute slot, checked against a second source. Testnet only.
 
 ## Proof
 
-- Replace with links an AI screen can follow: the live app, the demo video and its transcript, the contracts or eval, and a guide per feature.
+- Live app, read from Stellar testnet every five minutes: https://weir-omega.vercel.app
+- Source, contracts and tests: https://github.com/nicholas-source/weir
+- Vault contract on testnet: https://stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK
+- A full round trip on testnet (deposit, series, buy, fix, claim), with every transaction: https://github.com/nicholas-source/weir/blob/main/docs/EVIDENCE.md
+- Decisions and their reasons: https://github.com/nicholas-source/weir/blob/main/docs/DECISIONS.md
+- Verified dependency facts and traps (Reflector, Circle USDC, Soroban): https://github.com/nicholas-source/weir/blob/main/docs/CONTEXT.md

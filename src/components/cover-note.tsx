@@ -69,10 +69,12 @@ export function CoverNote({ s }: { s: Snapshot }) {
     <article className="relative overflow-hidden rounded-[4px] bg-paper p-[clamp(1.1rem,3vw,2.1rem)] text-ink shadow-[0_30px_60px_-30px_black]">
       {/* microtext border */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-[6px] border border-[oklch(0.42_0.06_200_/_0.55)]">
-        {(["top-[1px] left-0 right-0", "bottom-[1px] left-0 right-0"] as const).map((pos) => (
-          <div key={pos} className={`absolute ${pos} overflow-hidden whitespace-nowrap font-code text-[5px] leading-[7px] tracking-[0.3px] text-seal opacity-80`}>
-            {micro.repeat(12)}
-          </div>
+        {(["top-0", "bottom-0"] as const).map((pos) => (
+          <svg key={pos} className={`absolute left-0 ${pos} h-[7px] w-full`} aria-hidden="true">
+            <text x="0" y="5.5" fontSize="5" letterSpacing="0.3" fill="var(--color-seal)" opacity="0.8" className="font-code">
+              {micro.repeat(12)}
+            </text>
+          </svg>
         ))}
       </div>
       <Guilloche seed={seed} />

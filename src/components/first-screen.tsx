@@ -13,7 +13,7 @@ export function FirstScreen({ s, variant }: { s: Snapshot; variant: Variant }) {
   return (
     <div className="mx-auto max-w-page px-4 sm:px-8">
       <header className="flex items-center justify-between gap-4 border-b border-rule py-4">
-        <Link href="/" aria-label="Weir, home" className="flex items-baseline gap-[0.15rem] font-head text-[1.75rem] leading-none font-extrabold tracking-[-0.045em] text-foam no-underline">
+        <Link href="/" aria-label="Weir, home" className="flex min-h-11 items-center gap-[0.15rem] font-head text-[1.75rem] leading-none font-extrabold tracking-[-0.045em] text-foam no-underline">
           weir
           <i aria-hidden="true" className="inline-block h-[0.2rem] w-[0.55rem] rounded-[1px] bg-crest" />
         </Link>
@@ -24,8 +24,10 @@ export function FirstScreen({ s, variant }: { s: Snapshot; variant: Variant }) {
       </header>
 
       <main>
-        <section className="grid gap-[clamp(1.5rem,3.5vw,3rem)] pt-[clamp(1.5rem,4vw,3.25rem)] pb-[clamp(2rem,4vw,3.5rem)] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-start">
-          <div>
+        {/* On phones the scene follows the number, inside the first screen; on wide screens it
+            sits beside the whole left column. */}
+        <section className="grid gap-[clamp(1.5rem,3.5vw,3rem)] pt-[clamp(1.5rem,4vw,3.25rem)] pb-[clamp(2rem,4vw,3.5rem)] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:grid-rows-[auto_1fr] lg:gap-y-0 lg:[grid-template-areas:'lead_sig'_'rest_sig']">
+          <div className="lg:[grid-area:lead]">
             <h1 className="max-w-[34ch] font-read text-lede text-mist">
               <em className="text-foam">FX protection for stablecoin invoices:</em> fully funded the moment it&rsquo;s sold, paid at a
               price neither side can move.
@@ -37,7 +39,12 @@ export function FirstScreen({ s, variant }: { s: Snapshot; variant: Variant }) {
               <span className="mr-[0.05em] align-[0.62em] text-[0.55em] font-bold tracking-normal text-mist">$</span>
               {usd0(q.maxCost).replace("$", "")}
             </p>
-            <p className="mt-3.5 max-w-[40ch] text-mist">
+          </div>
+          <div className="lg:[grid-area:sig]">
+            <Signature snapshot={s} variant={variant} />
+          </div>
+          <div className="lg:[grid-area:rest]">
+            <p className="max-w-[40ch] text-mist lg:mt-3.5">
               as long as EUR/USD fixes at or below <b className="font-semibold text-foam">{rate(ser.ceiling)}</b>. Today it would cost{" "}
               <b className="font-semibold text-foam">{usd0(q.costNow)}</b>. Cover is <b className="font-semibold text-foam">{usd2(q.premium)}</b>, and
               the <b className="font-semibold text-foam">{usd0(q.maxPayout)}</b> the vault could owe is locked the moment you buy.
@@ -57,7 +64,6 @@ export function FirstScreen({ s, variant }: { s: Snapshot; variant: Variant }) {
             </dl>
             <BuyCommand vault={s.contracts.vault} series={ser.id} notional={q.notional} maxPremium={q.premium} />
           </div>
-          <Signature snapshot={s} variant={variant} />
         </section>
 
         <section aria-labelledby="note-h" className="grid gap-[clamp(1.5rem,4vw,3.5rem)] border-t border-rule pt-[clamp(2rem,5vw,4rem)] pb-[clamp(2.5rem,5vw,4.5rem)] lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-start">

@@ -40,6 +40,17 @@ function Drawing({ data: d, index, g }: SceneProps & { g: Geo }) {
           <line x1="0" y1="0" x2="0" y2="6" stroke="var(--color-crest)" strokeWidth="1.1" />
         </pattern>
       </defs>
+      {/* dollar scale, drawn faintly behind the history (from variant C) */}
+      {Array.from({ length: 8 }, (_, i) => Math.ceil(lo / 500) * 500 + i * 500)
+        .filter((c) => c < hi && Y(c) > floodY + 14 && Math.abs(Y(c) - crestY) > 14)
+        .map((c) => (
+          <g key={c}>
+            <line x1={g.left} x2={wx - 6} y1={Y(c)} y2={Y(c)} stroke="var(--color-rule)" strokeWidth="1" />
+            <text x={wx - 10} y={Y(c) - 4} textAnchor="end" fontSize={g.fs - 1} fill="var(--color-dim)" className="font-head">
+              ${(c / 1000).toFixed(1)}k
+            </text>
+          </g>
+        ))}
       {/* the band the vault pays, and where protection ends */}
       <rect x="0" y={floodY} width={g.w} height={crestY - floodY} fill={`url(#spill-${id})`} opacity="0.16" />
       <line x1="0" x2={g.w} y1={floodY} y2={floodY} stroke="var(--color-spill)" strokeDasharray="2 5" strokeWidth="1.4" />
@@ -100,7 +111,17 @@ function Drawing({ data: d, index, g }: SceneProps & { g: Geo }) {
       <text x={wx + ww / 2 + 2} y={base + 22} textAnchor="middle" fontSize={g.fs} fill="var(--color-mist)" className="font-head">
         {day(d.expiry).replace(/^\w+ /, "")}
       </text>
-      {/* the selected record */}
+      {/* the selected record: a level line across the river (from variant B), and its point */}
+      <line
+        x1={g.left}
+        x2={wx}
+        y1={Y(costAt(d, sel.price))}
+        y2={Y(costAt(d, sel.price))}
+        stroke="var(--color-foam)"
+        strokeDasharray="3 4"
+        opacity="0.55"
+        className="motion-safe:transition-all motion-safe:duration-150"
+      />
       <g style={{ transform: `translateX(${X(sel.t)}px)` }} className="motion-safe:transition-transform motion-safe:duration-150">
         <line x1="0" x2="0" y1={Y(hi)} y2={Y(lo)} stroke="var(--color-foam)" opacity="0.35" />
         <circle cx="0" cy={Y(costAt(d, sel.price))} r="6" fill="var(--color-foam)" stroke="var(--color-river)" strokeWidth="2.5" />

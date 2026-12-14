@@ -34,7 +34,7 @@ Deadline source: the Stellar Hacks: Full Orbit page on DoraHacks ("The DoraHacks
 - [x] Fix, void and claim per D-003 against the Reflector `price(asset, timestamp)` interface — done when tests cover fixed, late (void), missing record (void) and diverging guard (void), and payouts match N × min(max(S − K, 0), C − K) — done: D-011, 11 settlement tests, each check confirmed by a mutation that makes its test fail (E-006)
 - [x] Contract gate in CI (fmt, clippy with warnings denied, test, build) — done: CI job `contracts`, green on 17f0762
 - [x] Deployed to testnet and one real round trip by script: deposit, create a short-expiry series, buy, fix from the real oracle record, claim — done when every transaction hash and its captured JSON are in EVIDENCE — done: E-007 (two contract faults found and fixed on the way, D-012)
-- [ ] The app server-renders the live vault and the latest records; the signature component is built three ways on the real position and one is chosen by screenshot — server render done and deployed (`/` static, re-read every 5 minutes; audit: no FAIL lines); three variants built (section, staff, ribbon); choice pending
+- [x] The app server-renders the live vault and the latest records; the signature component is built three ways on the real position and one is chosen by screenshot — server render done and deployed (`/` static, re-read every 5 minutes; audit: no FAIL lines); three variants built; section chosen and fused (D-014)
 
 ### M2 · Core claim
 

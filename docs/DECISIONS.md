@@ -115,3 +115,10 @@ Append-only. To change a decision, add a new entry that supersedes it.
 5. **One theme**, a night river with a paper receipt, not the system light/dark switch.
 6. **Buying is a copyable CLI command** until the wallet flow ships (M2): a real path, not a disabled button.
 **Evidence:** E-007 (`create_series_public` capture); the ECB series is in the private research folder and re-fetchable from the ECB data API (`EXR/D.USD.EUR.SP00.A`).
+
+## D-014 · The signature is the section scene, fused with the other two variants · 2026-12-14 · accepted
+
+**Context:** M1 asked for the signature component three ways on the real position. Three variants were rendered on the live first screen at 375 and 1440 px: A, the river in section (water against the weir, the crest at the ceiling, the spill); B, a staff gauge at the weir's face with a tide trace; C, the rate as a ribbon with the protected band as a corridor. The maintainer asked for the art director's choice.
+**Decision:** A, because it is the only one that is a weir, so the name, the mechanism and the hero number (sitting on the crest) agree, and it stays legible at 375 px. Taken from C: a faint dollar scale behind the history. Taken from B: a level line across the river at the selected record, so scrubbing visibly moves the water. On phones the scene now follows the number, inside the first screen (top at 327 px of 812).
+**Alternatives:** B: the board dominates and reads as a ruler on phones; its end labels clipped. C: its scale showed the strike cost ($54,040) beside a hero that includes the premium ($54,259), and it is closest to a generic trading chart.
+**Evidence:** Screenshots in the private design folder; the lab route (`/lab/signature/[variant]`, development only, 404 in production) still renders all three.
