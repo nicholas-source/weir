@@ -1,0 +1,56 @@
+# Context
+
+Verified facts about everything this project depends on. Each entry says how it was verified, so no session has to re-derive it or trust training data. Read before touching an integration.
+
+## Platforms and environments
+
+| Name | Kind | ID | Endpoint | Explorer | Verified |
+| --- | --- | --- | --- | --- | --- |
+| Stellar testnet | Chain | Passphrase `Test SDF Network ; September 2015`, Protocol 30 | RPC via `stellar --network testnet`; Horizon `https://horizon-testnet.stellar.org` | stellar.expert/explorer/testnet | 2026-12-14, CLI invocations |
+| Vercel | Hosting | Project `weir` | Production: `https://weir-omega.vercel.app` | Vercel dashboard | 2026-12-14, E-001 |
+
+Testnet resets: Stellar's network docs say no more resets are scheduled for 2026, and resets are announced at least two weeks ahead (read 2026-12-12). Every cited transaction is still captured in `docs/evidence/`.
+
+## SDKs and tools
+
+| Package / tool | Pinned version | Calls we use | Verified in |
+| --- | --- | --- | --- |
+| Stellar CLI | 30.0.1 | `contract invoke … --send=no` for reads; `keys generate --fund`; `tx new change-trust`, `tx new path-payment-strict-send` | `stellar --version`; E-003 |
+| `soroban-sdk` | 30.0.0 | Added with the first contract | `cargo search soroban-sdk` (2026-12-14) |
+| `@stellar/stellar-sdk` | 17.5.0 | Added with the first chain read in the app | `npm view` (2026-12-14) |
+
+## Contracts we call (testnet)
+
+| Name | Address | Source of address | Interface | Verified how |
+| --- | --- | --- | --- | --- |
+| Reflector fiat FX oracle | `CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W` | developers.stellar.org oracle providers page | `base` = USD, `decimals` = 14, `resolution` = 300 s; assets EUR GBP CHF CAD MXN ARS BRL THB XAU; `price(asset, timestamp)`, `prices(asset, records)` | Invoked 2026-12-12 and 2026-12-14 |
+| Reflector fiat FX oracle (mainnet, comparison only) | `CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC` | Same page | Same interface | Read-only simulation, 2026-12-14 (E-002) |
+| Reflector CEX oracle | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` | Same page | Lists EURC; 300 s resolution | Invoked 2026-12-12: 21 distinct EURC values over 1.7 h |
+| Chainlink data feeds proxy | `CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4` | Chainlink feeds list for Stellar testnet | EURC/USD by `data_id`; `get_round` returns full round history | Invoked 2026-12-12. The full EURC `data_id` is to be copied from Chainlink's testnet feeds list into this row at integration |
+| Circle USDC (Stellar Asset Contract) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` | Circle docs and Stellar docs agree; issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` | SEP-41 token: `balance`, `transfer`; 7 decimals | `balance` returned 2375316329 after E-003 |
+| Circle EURC (Stellar Asset Contract) | `CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ` | Circle EURC page; issuer `GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO` | SEP-41 token | Horizon `/assets`, 2026-12-12 |
+
+## Limits that shape the design
+
+- Soroban per-transaction limits on testnet and mainnet: 400,000,000 instructions and 41,943,040 bytes of memory (ConfigSetting `contract_compute_v0`, read via RPC 2026-12-12).
+- Fixed-point Black-76 pricing of a call spread fits easily: a throwaway spike before the build window used 2,717,552 instructions (0.68% of the limit) and 1.16 MB, with worst relative error 9.5e-5 against a floating-point reference over 20 cases. The spike is not in this repository; the pricing contract is written fresh. Overflow traps it found: the notional multiply needs a split multiply; the year fraction must be computed as `t * S / YEAR`; clamp N(x) for |x| > 10.
+
+## Traps
+
+- **Reflector can serve a stale value under a fresh timestamp.** On testnet, EUR held Friday's 1.0820 from Sunday 21:25 UTC to Monday 11:10 UTC with every slot timestamped, 15–23 bp away from mainnet (E-002). A timestamp check cannot detect this; a second-source comparison can.
+- `price(asset, timestamp)` rounds the timestamp down to its 300 s slot; future or out-of-window timestamps return null.
+- Reflector history reached back 21.25 hours on testnet (255 slots), less than the documented `history_retention_period` of 86,400 s. Fix within hours, not a day.
+- `prices(asset, records)` caps near 20 records; 50 returns null.
+- Soroban `ledger_timestamp` has whole-second resolution under Protocol 30.
+- The EURC market price on the CEX oracle sat about 0.44% below the fiat EUR value on 2026-12-12, so a divergence limit between those two below about 0.5% would refuse every fixing. EURC (Reflector CEX) against Chainlink EURC diverged by median 0.091%, max 0.174% over 85 slots, growing with the age of the Chainlink round.
+- Chainlink testnet EURC rounds are sparse: gaps of 5–24 hours.
+- The documented Band (`CBRV5ZEQ…`) and DIA (`CAEDPEZ…`) testnet contracts returned "Contract not found" on 2026-12-12.
+- Chainlink has no BRL feed on testnet, so BRL series have a single source.
+- The public mainnet RPC rate-limits parallel reads (HTTP 429); read slowly.
+- Circle's testnet faucet requires a reCAPTCHA; use the swap path (D-007).
+
+## Environment
+
+| Var | Purpose | Where to get it |
+| --- | --- | --- |
+| `VERCEL_OIDC_TOKEN` | Written by `vercel link` into `.env.local`; never committed | `vercel link` |
