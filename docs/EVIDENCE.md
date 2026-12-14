@@ -17,6 +17,7 @@ Every public claim, and the proof behind it. Proofs are append-only. Claims are 
 | E-003 | 2026-12-13 | A new testnet account can get USDC without a faucet: Friendbot, a USDC trustline, then a path payment from XLM | Trustline tx `1ab1c7cae533153f54f3d3c14e2fc033ca0a1b61e005d0b3ea549f7b0586a14d` (ledger 6227384); swap tx `0e41a1a8c669432ca45147fa8c9b255e051c084a65589e32d515afe135cf790f` (ledger 6227386): 100 XLM → 237.5316329 USDC. Captures: `docs/evidence/E-003-*.json` | — |
 | E-004 | 2026-12-14 | The vault mints shares for USDC deposits, refuses withdrawals that would touch locked collateral, and keeps `locked ≤ total` and `free = total − locked` across 64 random sequences of deposits, withdrawals, locks, unlocks and income | `cargo test` in `contracts/` (output below); CI job `contracts` | this commit |
 | E-005 | 2026-12-14 | Pricing matches a double-precision Black-76 reference on 136 call- and put-spread cases (worst relative error 2.7e-11); series terms are validated and immutable; a buy locks the full maximum payout, takes the premium, and is refused when the vault cannot fund it, the premium exceeds the buyer's limit, the spot is stale or missing, or the sale has closed | `cargo test` in `contracts/`: 22 passed; reference table from `scripts/pricing-reference.py`. A buy costs 565,170 CPU instructions in the native test host (indicative; WASM figure pending deployment) | this commit |
+| E-006 | 2026-12-14 | Fixing reads only the expiry record (the same result at expiry + 1 minute and + 11 hours, whatever the latest price); payouts are N × min(max(S − K, 0), C − K) (and the put mirror); a missing, frozen or diverging record is refused and the series can be voided with premiums refunded; a valid record cannot be voided; premiums become LP income only after the fixing | `cargo test` in `contracts/`: 33 passed (output below). Mutation check: removing the ceiling cap, disabling the frozen check or ignoring the guard each fails exactly one test | this commit |
 
 ### E-002 summary
 
@@ -41,4 +42,23 @@ test test::donation_cannot_round_a_later_depositor_to_zero ... ok
 test test::premium_income_raises_share_value_for_existing_providers ... ok
 test test::locked_never_exceeds_total_and_withdrawals_never_touch_it ... ok
 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.53s
+```
+
+### E-006 output
+
+```text
+test test_cover::a_buy_the_vault_cannot_fully_fund_is_refused ... ok
+test test_cover::a_premium_above_the_buyers_limit_is_refused ... ok
+test test_cover::a_missing_expiry_record_voids_the_series ... ok
+test test_cover::claims_wait_for_settlement ... ok
+test test_cover::a_late_series_is_void_and_refunds_the_premium ... ok
+test test_cover::a_valid_record_cannot_be_voided ... ok
+test test_cover::fix_pays_the_difference_between_strike_and_fixing ... ok
+test test_cover::fix_respects_the_window ... ok
+test test_cover::premiums_become_lp_income_only_after_the_fixing ... ok
+test test_cover::a_frozen_feed_is_refused_and_a_live_repeat_is_not ... ok
+test test_cover::payout_is_capped_at_the_ceiling_and_zero_below_the_strike ... ok
+test test_cover::the_fixing_ignores_the_latest_price_and_the_moment_of_the_call ... ok
+test test_cover::the_guard_source_must_agree ... ok
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.85s
 ```

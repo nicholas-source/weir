@@ -50,6 +50,9 @@ Testnet resets: Stellar's network docs say no more resets are scheduled for 2026
 - Circle's testnet faucet requires a reCAPTCHA; use the swap path (D-007).
 - `stellar contract init` (CLI 30.0.1) scaffolds `soroban-sdk = "29"`, not 30; the workspace pins `=30.0.0` by hand.
 - In soroban-sdk 30 the generated `try_*` client methods return typed contract errors only when the function returns `Result<_, Error>`; a function that panics with `panic_with_error!` surfaces as `soroban_sdk::Error`. Contract entry points return `Result`.
+- soroban-sdk 30 cannot convert `Option<CustomStruct>` fields of a `#[contracttype]` to `ScVal` (compile error `TryFrom<&Option<…>>` not satisfied). Use an explicit enum (`GuardSetting::Off | Reflector(Guard)`) or plain fields.
+- Live testnet fiat EUR repeats an identical value across consecutive slots at times: the longest live run over 73 slots on 2026-12-14 was 5 (25 minutes). A single repeat is not staleness.
+- Reflector's exchange oracle `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` lists EURC as `Other("EURC")`, with 14 decimals, 300 s resolution and the same `price` / `lastprice` signatures as the fiat oracle.
 - `token::TokenClient::transfer` takes the recipient as `impl Into<MuxedAddress>`, so pass an owned `Address`; clippy flags a borrowed one.
 - Share accounting with a virtual offset of 1,000 still let a 1,000 USDC donation cost a later 10 USDC depositor about 5%; an offset of 1,000,000 keeps the loss under 0.01% (vault test `donation_cannot_round_a_later_depositor_to_zero`).
 

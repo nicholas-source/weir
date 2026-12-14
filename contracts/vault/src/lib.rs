@@ -51,6 +51,26 @@ pub enum Error {
     NoSpot = 12,
     /// No cover has this id.
     CoverNotFound = 13,
+    /// The series has not reached its expiry.
+    TooEarly = 14,
+    /// The fix window has closed; the series can only be voided.
+    FixWindowClosed = 15,
+    /// The series is already fixed or void.
+    AlreadySettled = 16,
+    /// The oracle has no record for the expiry slot.
+    NoRecord = 17,
+    /// The expiry record repeats the earlier records exactly: the feed is frozen.
+    Frozen = 18,
+    /// The guard source has no record for the expiry slot.
+    GuardMissing = 19,
+    /// The two sources disagree by more than the series allows.
+    Diverged = 20,
+    /// The expiry record passes every check, so the series must be fixed, not voided.
+    NotVoidable = 21,
+    /// The cover has already been paid or refunded.
+    AlreadyClaimed = 22,
+    /// The series has not been fixed or voided yet.
+    NotSettled = 23,
 }
 
 #[contracttype]
@@ -235,7 +255,6 @@ pub(crate) fn lock(env: &Env, amount: i128) -> Result<(), Error> {
 }
 
 /// Releases `amount` of locked collateral, after a cover is paid or voided.
-#[allow(dead_code)] // called by fix and void, the next item
 pub(crate) fn unlock(env: &Env, amount: i128) -> Result<(), Error> {
     let current = locked(env);
     if amount <= 0 || amount > current {
