@@ -185,7 +185,8 @@ fn quote_matches_the_pricing_module_and_rounds_up() {
         1_080_800_000_000_000_000,
         1_100_800_000_000_000_000,
         7 * WAD / 100,
-        year_fraction(32 * DAY),
+        // Measured from the spot record (read 100 s before now).
+        year_fraction(32 * DAY + 100),
     )
     .unwrap();
     let exact = notional * per_unit;
@@ -310,7 +311,8 @@ fn put_spreads_price_and_lock_like_calls() {
         173_870_000_000_000_000,
         169_870_000_000_000_000,
         15 * WAD / 100,
-        year_fraction(32 * DAY),
+        // Measured from the spot record (read 60 s before now).
+        year_fraction(32 * DAY + 60),
     )
     .unwrap();
     let exact = notional * per_unit;
@@ -557,4 +559,38 @@ fn premiums_become_lp_income_only_after_the_fixing() {
     s.vault.fix(&id);
     let out = s.vault.withdraw(&lp, &s.vault.max_withdraw_shares(&lp));
     assert!(out >= 10_000 * USDC + q.premium - 1, "withdrew {out}");
+}
+
+// ---- found on testnet, 2026-12-14 ----
+
+#[test]
+fn a_quote_holds_for_the_whole_oracle_slot() {
+    // A buyer simulates, signs for the exact premium, and the transaction
+    // executes a few ledgers later. The premium must not move in between.
+    let s = setup();
+    seeded(&s, 10_000 * USDC);
+    let id = s.vault.create_series(&eur_call(&s));
+    let q1 = s.vault.quote(&id, &(50_000 * EUR));
+    s.env.ledger().set_timestamp(NOW + 150);
+    let q2 = s.vault.quote(&id, &(50_000 * EUR));
+    assert_eq!(q1, q2);
+    let buyer = funded(&s, 1_000 * USDC);
+    s.vault.buy(&buyer, &id, &(50_000 * EUR), &q1.premium);
+    assert_eq!(s.usdc.balance(&buyer), 1_000 * USDC - q1.premium);
+}
+
+#[test]
+fn a_series_with_no_covers_can_be_fixed_or_voided() {
+    let s = setup();
+    let id = s.vault.create_series(&eur_call(&s));
+    s.env.ledger().set_timestamp(EXP + 60);
+    history(&s, &s.oracle, &s.eur, px(109_500));
+    assert_eq!(s.vault.fix(&id), px(109_500));
+    assert_eq!(s.vault.series(&id).status, SeriesStatus::Fixed);
+
+    let s = setup();
+    let id = s.vault.create_series(&eur_call(&s));
+    s.env.ledger().set_timestamp(EXP + FIX_WINDOW_SECONDS + 1);
+    assert_eq!(s.vault.void(&id), Error::FixWindowClosed as u32);
+    assert_eq!(s.vault.series(&id).status, SeriesStatus::Void);
 }

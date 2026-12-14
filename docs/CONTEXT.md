@@ -7,6 +7,7 @@ Verified facts about everything this project depends on. Each entry says how it 
 | Name | Kind | ID | Endpoint | Explorer | Verified |
 | --- | --- | --- | --- | --- | --- |
 | Stellar testnet | Chain | Passphrase `Test SDF Network ; September 2015`, Protocol 30 | RPC via `stellar --network testnet`; Horizon `https://horizon-testnet.stellar.org` | stellar.expert/explorer/testnet | 2026-12-14, CLI invocations |
+| Weir vault (testnet) | Contract | `CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK` (WASM sha256 `e83873dc5a50fc68…`) | `deployments/testnet.json` | stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK | 2026-12-14, E-007 |
 | Vercel | Hosting | Project `weir` | Production: `https://weir-omega.vercel.app` | Vercel dashboard | 2026-12-14, E-001 |
 
 Testnet resets: Stellar's network docs say no more resets are scheduled for 2026, and resets are announced at least two weeks ahead (read 2026-12-12). Every cited transaction is still captured in `docs/evidence/`.
@@ -53,6 +54,10 @@ Testnet resets: Stellar's network docs say no more resets are scheduled for 2026
 - soroban-sdk 30 cannot convert `Option<CustomStruct>` fields of a `#[contracttype]` to `ScVal` (compile error `TryFrom<&Option<…>>` not satisfied). Use an explicit enum (`GuardSetting::Off | Reflector(Guard)`) or plain fields.
 - Live testnet fiat EUR repeats an identical value across consecutive slots at times: the longest live run over 73 slots on 2026-12-14 was 5 (25 minutes). A single repeat is not staleness.
 - Reflector's exchange oracle `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` lists EURC as `Other("EURC")`, with 14 decimals, 300 s resolution and the same `price` / `lastprice` signatures as the fiat oracle.
+- **A signed hash is not a successful transaction.** `stellar contract invoke` prints "Signing transaction: <hash>" before submission; confirm `SUCCESS` with RPC `getTransaction` before treating it as done (`scripts/testnet-round-trip.sh`).
+- **Arguments that change between simulation and execution break authorization.** The buyer's auth entry pins the exact USDC transfer amount, so anything the contract computes from the ledger clock must not change within a few ledgers (D-012).
+- `stellar contract invoke` can fail with `client error (Connect)` on this network; nothing is submitted, so it is safe to retry.
+- Evenings (after the European close) testnet fiat EUR updates coarsely, and even mainnet held one EUR value for 8 slots on 2026-12-14 (E-008). Fixings belong in trading hours (D-006).
 - `token::TokenClient::transfer` takes the recipient as `impl Into<MuxedAddress>`, so pass an owned `Address`; clippy flags a borrowed one.
 - Share accounting with a virtual offset of 1,000 still let a 1,000 USDC donation cost a later 10 USDC depositor about 5%; an offset of 1,000,000 keeps the loss under 0.01% (vault test `donation_cannot_round_a_later_depositor_to_zero`).
 

@@ -1,0 +1,96 @@
+{
+  "admin": "GBMKUGJPMQPHIJAKR3X4N3NIRDS2BN7VE66ICZ4BFRCQAIVQQILQTSX7",
+  "lp": "GC63Z2FLN5DL4SHKGC2GUCZZ7VYVG2TXJZVFEBSKOFZCUBKDZCZFRRZ5",
+  "buyer": "GDNSGQ4L34R63626EZGM6F2GDN2JZF2EGL7IDF7VFPQ4MQUMPUXHOXZL",
+  "previous": [
+    {
+      "vault": "CAVOCB4TJMHGNT75UIOF76QDG6BO6RGG4Q4M4PQY2D5ERXL4XJIUSK2J",
+      "wasm_sha256": "478c6355bcc7cb28dc968b636d9c155d3fef7fd6406e80ffdd8d5ec0fd92ecc9",
+      "round_trip": {
+        "series": 0,
+        "expiry": 1797272700,
+        "spot_at_creation": "107540000000000",
+        "terms": {
+          "oracle": "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W",
+          "asset": {
+            "Other": "EUR"
+          },
+          "kind": "Call",
+          "strike": "107490000000000",
+          "bound": "107990000000000",
+          "expiry": 1797272700,
+          "sigma": "70000000000000000",
+          "max_unchanged_slots": 12,
+          "guard": {
+            "Reflector": {
+              "oracle": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+              "asset": {
+                "Other": "EURC"
+              },
+              "max_divergence_bps": 50
+            }
+          }
+        },
+        "quote": {
+          "max_payout": "500000000",
+          "premium": "52255729",
+          "spot": "107540000000000",
+          "spot_timestamp": 1797271500
+        }
+      },
+      "txs": {
+        "deposit": "5241df753147cb6d1fcdf965f971444368a1fb4dd7805685d09a4a63361ece2d",
+        "create_series": "7baff5196f914460f8e42d1b598201f31441629ab723e9c312cc03125e5c2576",
+        "buy": "19a91f7e70f5def5b227d2c4d48d94ce6174b89f9e0efa82160d6debee169b28",
+        "withdraw_old": "f482d91616d4272c66515b94c5c3adccba1e0d70cb1db7261b0686121c045ecf"
+      }
+    }
+  ],
+  "vault": "CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK",
+  "wasm_sha256": "e83873dc5a50fc68a99cf17d7c7c39ba65b5ce0adfda875aaaccbeeb1b74f5c2",
+  "txs": {
+    "deposit": "f88180724ada6da5dae1791e6aa3ed9ebf378d559d3b2eb17dfb6fea0ad661ce",
+    "create_series": "80c848b6b8de72acc48019d846d6172cc5fa86e13590114fa36775ab1ba37eaa",
+    "buy": "1a061efaaaf1b5545db13b4b7257d15877c60bc1b3fbc51501ae8fc7b01dd7eb",
+    "fix": "53e84d008dea07def6141aa9cc8bb5dee35bdf04cba0aa792a3e6773ea555244",
+    "claim": "3eb01d6ea8be7d1f59a5c3b43aa718a2597376916cbd1a056c7d23598e513a52"
+  },
+  "round_trip": {
+    "series": 0,
+    "expiry": 1797274200,
+    "spot_at_creation": "107539948402332",
+    "terms": {
+      "oracle": "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W",
+      "asset": {
+        "Other": "EUR"
+      },
+      "kind": "Call",
+      "strike": "107480000000000",
+      "bound": "107980000000000",
+      "expiry": 1797274200,
+      "sigma": "70000000000000000",
+      "max_unchanged_slots": 12,
+      "guard": {
+        "Reflector": {
+          "oracle": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+          "asset": {
+            "Other": "EURC"
+          },
+          "max_divergence_bps": 50
+        }
+      }
+    },
+    "quote": {
+      "max_payout": "500000000",
+      "premium": "62101128",
+      "spot": "107539948402332",
+      "spot_timestamp": 1797273000
+    },
+    "cover": 0,
+    "claimed": "59948402"
+  },
+  "cpu": {
+    "quote": 3641454,
+    "fix": 8089913
+  }
+}

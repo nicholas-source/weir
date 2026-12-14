@@ -270,7 +270,11 @@ fn quote_series(env: &Env, series: &Series, notional: i128) -> Result<Quote, Err
         to_wad(t.strike, d)?,
         to_wad(t.bound, d)?,
     );
-    let years = pricing::year_fraction(t.expiry - now);
+    // Time to expiry is measured from the oracle record being priced, not from
+    // the ledger clock, so a quote holds for the whole slot: the premium a
+    // buyer simulates and signs for is the premium charged when the
+    // transaction executes a few ledgers later.
+    let years = pricing::year_fraction(t.expiry.saturating_sub(spot.timestamp));
     let per_unit = match t.kind {
         Kind::Call => pricing::call_spread(f, k, b, t.sigma, years)?,
         Kind::Put => pricing::put_spread(f, k, b, t.sigma, years)?,
@@ -467,7 +471,7 @@ impl Vault {
         // Keep exactly what the covers can claim; release the rest of the
         // maximum payouts and the premiums, which are now the vault's income.
         let owed = mul_wad_up(s.sold, per_unit)?;
-        unlock(&env, s.locked - owed)?;
+        release(&env, s.locked - owed)?;
         s.locked = owed;
         s.status = SeriesStatus::Fixed;
         s.fixing_price = record.price;
@@ -506,7 +510,7 @@ impl Vault {
             }
         };
         // Release the maximum payouts; keep the premiums for the refunds.
-        unlock(&env, s.locked - s.premiums)?;
+        release(&env, s.locked - s.premiums)?;
         s.locked = s.premiums;
         s.status = SeriesStatus::Void;
         save_series(&env, series, &s);
@@ -561,6 +565,14 @@ impl Vault {
         .publish(&env);
         Ok(amount)
     }
+}
+
+/// Unlocks collateral, accepting zero (a series with no covers releases nothing).
+fn release(env: &Env, amount: i128) -> Result<(), Error> {
+    if amount > 0 {
+        unlock(env, amount)?;
+    }
+    Ok(())
 }
 
 fn load_cover(env: &Env, id: u32) -> Result<Cover, Error> {

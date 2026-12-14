@@ -94,3 +94,12 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** Locking only the maximum payout (refunds could fail after LP withdrawals). Relying on the divergence limit alone (misses the observed failure). Building the Chainlink round-ID guard from D-003 now: its full EURC feed ID is not yet recorded and its rounds are 5–24 hours apart, so it is not built in this step; adding it is a separate decision.
 **Consequences:** The divergence limit for EUR against EURC is set from recorded weekday data before the first public series; a reading on 2026-12-14 17:50 UTC was about 9 bp (fiat 1.07540, EURC 1.07440).
 **Evidence:** E-006; `contracts/vault/src/cover.rs`.
+
+## D-012 · Quotes are priced from the oracle record's timestamp; releasing zero collateral is allowed · 2026-12-14 · accepted · refines D-011
+
+**Context:** The first testnet deployment (`CAVOCB4TJMHGNT75UIOF76QDG6BO6RGG4Q4M4PQY2D5ERXL4XJIUSK2J`) exposed two faults the unit tests could not, because their test host approves every authorization:
+1. A buy failed onchain (tx `19a91f7e…`, ledger 6249623): the premium was computed from the ledger clock, so it fell slightly between the simulation the buyer signed (52,255,729) and execution a few ledgers later (52,193,361). The USDC transfer no longer matched the signed authorization (`Unauthorized function call … invalid_action`). No funds moved.
+2. `fix` on a series with no covers failed with `InvalidAmount`: it tried to release zero collateral. `void` had the same fault.
+**Decision:** Time to expiry is measured from the timestamp of the oracle record being priced, so a quote holds for the whole 300-second slot and what the buyer signs is what executes. Zero releases are skipped. Both behaviours have regression tests that fail on the old code.
+**Consequences:** A buy that straddles a slot boundary between simulation and execution can still fail cleanly; the buyer re-quotes. The corrected contract is deployed at `CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK`; the first deployment is archived in `deployments/testnet.json` and its liquidity was withdrawn (tx `f482d916…`).
+**Evidence:** E-007.
