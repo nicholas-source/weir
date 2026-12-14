@@ -55,3 +55,10 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Context:** Circle's testnet faucet sits behind a reCAPTCHA, so a script or an in-app button cannot use it.
 **Decision:** The app offers a "get test USDC" path: Friendbot funds the account with XLM, the account adds a USDC trustline, and a path payment swaps XLM for USDC on the testnet exchange. Circle's faucet is linked as a fallback. The testnet exchange rate is not a market price, and the app says so.
 **Evidence:** E-003.
+
+## D-008 · Keep the name Weir after the build-window search · 2026-12-14 · accepted
+
+**Context:** D-002 left the Full Orbit builds gallery to check once submissions opened.
+**Decision:** Keep Weir.
+**Evidence (2026-12-14, 17:15 UTC):** The gallery lists 48 builds but is private ("Submissions are set private by the hackathon organizer"), so entry names cannot be read. GitHub repositories named weir created since 2026-11-25: none use Stellar or Soroban. The closest in category are a stop-order program on Solana (Valorian0108/weir) and a tranche vault on Cardano (figazainc/weir); the rest are unrelated (a model gateway, a Wayland status bar, a hydraulics study, a trading-signal compiler, a payment-events pipeline, an agent-safety tool). `weir stellar` and `weir soroban`: no repositories. CoinGecko: no WEIR token.
+**Consequences:** Two DeFi projects on other chains share the name, so the README and the first screen always pair it with what it does on Stellar ("FX protection for stablecoin invoices"). Revisit only if a Stellar project named Weir appears.
