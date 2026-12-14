@@ -1,0 +1,126 @@
+import { createHash } from "node:crypto";
+import { stamp, usd2, usd7, eur, rate, short } from "@/lib/format";
+import type { Snapshot } from "@/lib/snapshot";
+
+/** Deterministic bytes from the cover's terms: the guilloché and seal are drawn from them, so two
+ *  covers never print alike and the same cover always prints the same. */
+function bytes(seed: string) {
+  const h = createHash("sha256").update(seed).digest();
+  return (i: number) => h[i % h.length];
+}
+
+function Guilloche({ seed }: { seed: string }) {
+  const b = bytes(seed);
+  const f1 = 3 + (b(0) % 4);
+  const f2 = 7 + (b(1) % 5);
+  const ph = b(2) / 40;
+  const paths = Array.from({ length: 30 }, (_, k) => {
+    let d = "";
+    for (let x = 0; x <= 700; x += 3) {
+      const u = (x / 700) * Math.PI * 2;
+      const y = 42 + Math.sin(u * f1 + k * 0.21 + ph) * 24 * Math.cos(u * 0.5 + k * 0.07) + Math.sin(u * f2 - k * 0.33) * 7;
+      d += `${x ? "L" : "M"}${x} ${y.toFixed(2)}`;
+    }
+    return d;
+  });
+  return (
+    <svg viewBox="0 0 700 84" preserveAspectRatio="none" className="block h-[clamp(56px,9vw,84px)] w-full" aria-hidden="true">
+      {paths.map((d, k) => (
+        <path key={k} d={d} fill="none" stroke={k % 3 ? "var(--color-seal)" : "var(--color-crest)"} strokeWidth="0.38" opacity={k % 3 ? 0.75 : 0.6} />
+      ))}
+    </svg>
+  );
+}
+
+function Seal({ amount, label }: { amount: string; label: string }) {
+  const ring = `${label} · ${label} ·`;
+  return (
+    <svg viewBox="0 0 200 200" className="h-auto w-[clamp(132px,22vw,170px)] justify-self-center" aria-hidden="true">
+      {Array.from({ length: 48 }, (_, k) => (
+        <ellipse key={k} cx="100" cy="100" rx="62" ry="22" transform={`rotate(${k * 3.75} 100 100)`} fill="none" stroke="var(--color-seal)" strokeWidth="0.32" opacity="0.8" />
+      ))}
+      <circle cx="100" cy="100" r="94" fill="none" stroke="var(--color-seal)" strokeWidth="1.2" />
+      <circle cx="100" cy="100" r="80" fill="none" stroke="var(--color-seal)" strokeWidth="0.5" />
+      <path id="seal-ring" d="M100 13a87 87 0 1 1 -0.1 0" fill="none" />
+      <text fontSize="8.4" fill="var(--color-seal)" letterSpacing="1.2" className="font-head" fontWeight="700">
+        <textPath href="#seal-ring">{ring}</textPath>
+      </text>
+      <circle cx="100" cy="100" r="37" fill="var(--color-paper)" stroke="var(--color-seal)" strokeWidth="0.8" />
+      <text x="100" y="98" textAnchor="middle" fontSize="20" fontWeight="800" fill="var(--color-ink)" className="font-head">
+        {amount}
+      </text>
+      <text x="100" y="118" textAnchor="middle" fontSize="13" fill="var(--color-ink-soft)" className="font-read">
+        paid
+      </text>
+    </svg>
+  );
+}
+
+const STATES = ["Funded", "Fixed", "Paid", "Void · refunded"] as const;
+
+/** The receipt: a real cover from the vault, printed from its own terms. */
+export function CoverNote({ s }: { s: Snapshot }) {
+  const r = s.receipt;
+  const seed = `${s.contracts.vault}|${r.cover}|${r.series}|${r.strike}|${r.ceiling}|${r.expiry}|${r.notional}`;
+  const state = r.status === "Void" ? "Void · refunded" : r.status === "Fixed" ? (r.claimed ? "Paid" : "Fixed") : "Funded";
+  const micro = `WEIR COVER ${r.noteId} · EUR/USD ${rate(r.strike)}–${rate(r.ceiling)} · ${r.notional} EUR · FIX ${new Date(r.expiry * 1000).toISOString().slice(0, 16)}Z · `;
+
+  return (
+    <article className="relative overflow-hidden rounded-[4px] bg-paper p-[clamp(1.1rem,3vw,2.1rem)] text-ink shadow-[0_30px_60px_-30px_black]">
+      {/* microtext border */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-[6px] border border-[oklch(0.42_0.06_200_/_0.55)]">
+        {(["top-[1px] left-0 right-0", "bottom-[1px] left-0 right-0"] as const).map((pos) => (
+          <div key={pos} className={`absolute ${pos} overflow-hidden whitespace-nowrap font-code text-[5px] leading-[7px] tracking-[0.3px] text-seal opacity-80`}>
+            {micro.repeat(12)}
+          </div>
+        ))}
+      </div>
+      <Guilloche seed={seed} />
+      <div className="mt-3.5 flex items-baseline justify-between gap-4 font-head text-label font-semibold uppercase tracking-[0.08em] text-ink-soft">
+        <span>Cover note · EUR/USD</span>
+        <code className="font-code normal-case tracking-normal">No. {r.noteId}</code>
+      </div>
+      <h3 className="mt-2 max-w-[24ch] font-read text-note-title font-semibold">
+        Protection on {eur(r.notional)} from {rate(r.strike)} to {rate(r.ceiling)}
+      </h3>
+      <div className="mt-4 grid items-end gap-5 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <dl className="grid grid-cols-[minmax(7.5rem,auto)_1fr] tabular-nums">
+          {[
+            ["Fixed at", stamp(r.expiry)],
+            ["Fixing", r.fixingPrice != null ? r.fixingPrice.toFixed(8) : "—"],
+            ["Premium paid", usd7(r.premium)],
+            ["Most it pays", usd2(r.maxPayout)],
+            ["Paid out", r.payout != null ? usd7(r.payout) : "—"],
+          ].map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="border-b border-[oklch(0.86_0.02_85)] py-2 text-ink-soft">{k}</dt>
+              <dd className="border-b border-[oklch(0.86_0.02_85)] py-2 text-right font-semibold">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <Seal amount={r.payout != null ? `$${r.payout.toFixed(2)}` : usd2(r.maxPayout)} label={`${state.toUpperCase()} · ${usd7(r.payout ?? r.maxPayout)} FROM THE VAULT`} />
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2" aria-label="Cover state">
+        {STATES.map((st) => (
+          <span
+            key={st}
+            aria-current={st === state ? "true" : undefined}
+            className={`rounded-[3px] border px-2.5 py-1 font-head text-label font-semibold ${
+              st === state ? "border-seal bg-seal text-paper" : "border-[oklch(0.76_0.02_200)] text-ink-soft"
+            }`}
+          >
+            {st}
+          </span>
+        ))}
+      </div>
+      <p className="mt-4 text-small text-ink-soft">
+        Cover {r.cover} on series {r.series} of vault{" "}
+        <a className="font-code underline underline-offset-4" href={`https://stellar.expert/explorer/testnet/contract/${s.contracts.vault}`}>
+          {short(s.contracts.vault)}
+        </a>
+        , read from Stellar testnet. The fixing is the Reflector record for {stamp(r.expiry)}; the payout is {eur(r.notional)} ×
+        ({r.fixingPrice != null ? r.fixingPrice.toFixed(8) : "fixing"} − {rate(r.strike)}).
+      </p>
+    </article>
+  );
+}

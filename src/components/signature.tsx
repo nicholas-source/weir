@@ -1,10 +1,30 @@
-import { readLastState } from "@/lib/last-read";
-import { SignatureLive } from "./signature-live";
+import type { Snapshot } from "@/lib/snapshot";
+import type { SceneData } from "./scene/common";
+import { SignatureLive, type Variant } from "./signature-live";
 
-// Server half: reads the last real state, so the component is in the first HTML response.
-export async function Signature() {
-  const last = await readLastState();
-  const readAt = new Date(last.readAt);
-  const label = `As of ${readAt.toUTCString().replace(" GMT", " UTC")} · ${last.source}`;
-  return <SignatureLive initial={last} label={label} />;
+export function sceneData(s: Snapshot): SceneData {
+  return {
+    history: s.history,
+    notional: s.quote.notional,
+    strike: s.series.strike,
+    ceiling: s.series.ceiling,
+    premium: s.quote.premium,
+    maxPayout: s.quote.maxPayout,
+    maxCost: s.quote.maxCost,
+    expiry: s.series.expiry,
+    spotAt: s.quote.spotAt,
+  };
+}
+
+/** Server half: the snapshot is read before render, so the scene is in the first HTML. */
+export function Signature({ snapshot, variant }: { snapshot: Snapshot; variant: Variant }) {
+  return (
+    <SignatureLive
+      data={sceneData(snapshot)}
+      variant={variant}
+      oracle={snapshot.contracts.fiatOracle}
+      readAt={snapshot.readAt}
+      ledger={snapshot.ledger}
+    />
+  );
 }

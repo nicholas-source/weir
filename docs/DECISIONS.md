@@ -103,3 +103,15 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Decision:** Time to expiry is measured from the timestamp of the oracle record being priced, so a quote holds for the whole 300-second slot and what the buyer signs is what executes. Zero releases are skipped. Both behaviours have regression tests that fail on the old code.
 **Consequences:** A buy that straddles a slot boundary between simulation and execution can still fail cleanly; the buyer re-quotes. The corrected contract is deployed at `CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK`; the first deployment is archived in `deployments/testnet.json` and its liquidity was withdrawn (tx `f482d916…`).
 **Evidence:** E-007.
+
+## D-013 · The public EUR series, the first screen's data, and one theme · 2026-12-14 · accepted
+
+**Context:** The first screen quotes a real series and shows a real cover (D-009, D-010).
+**Decision:**
+1. **Series 1** on vault `CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK` (tx `3ffb8fc9…`): EUR call on Reflector fiat EUR, strike 1.0808 (spot 1.07540 + 0.5%, rounded to four places), ceiling 1.1008, fixing Fri 2027-01-15 14:00 UTC (a weekday in trading hours, D-006).
+2. **Volatility 6%:** the 90-day realised volatility of the ECB EUR/USD reference rate was 5.45% (64 fixings, 2026-09-16 to 2026-12-14), rounded up to a whole percent as the vault's margin. It is the vault's setting, stated on the page, not a market-implied figure.
+3. **Guard: EURC on Reflector's exchange oracle within 30 bp, provisional.** Live gaps between fiat EUR and EURC on 2026-12-14 were 9–13 bp; the stale weekend gap was 44 bp. Four readings are not a calibration; the limit is revisited with more weekday data before any public claim relies on it.
+4. **The first screen** server-renders one cached snapshot, re-read every five minutes: the vault, series 1 and its live quote for EUR 50,000, 20 hours of oracle records, and cover 0 from the round trip as the receipt.
+5. **One theme**, a night river with a paper receipt, not the system light/dark switch.
+6. **Buying is a copyable CLI command** until the wallet flow ships (M2): a real path, not a disabled button.
+**Evidence:** E-007 (`create_series_public` capture); the ECB series is in the private research folder and re-fetchable from the ECB data API (`EXR/D.USD.EUR.SP00.A`).

@@ -92,5 +92,10 @@
   "cpu": {
     "quote": 3641454,
     "fix": 8089913
+  },
+  "public_series": {
+    "id": 1,
+    "tx": "3ffb8fc9fa77e4454151a6b3ebb5f04fa59ba0250d8b8598fb6ad043a07d9575",
+    "note": "EUR call, strike 1.0808, ceiling 1.1008, fixing 2027-01-15 14:00 UTC, sigma 6%, guard EURC 30 bp"
   }
 }
