@@ -33,7 +33,7 @@ docs/evidence/  Durable captures of every proof that can die (tx JSON, oracle re
 internal/       Research and strategy: gitignored, never committed
 ```
 
-Run everything from the root: `npm run dev`, `npm run lint`, `npm run typecheck`, `npm run build`. Contract commands are added with the first contract.
+Web app, from the root: `npm run dev`, `npm run lint`, `npm run typecheck`, `npm run build`. Contracts, from `contracts/`: `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `stellar contract build`.
 
 ## Pinned versions
 

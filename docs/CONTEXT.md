@@ -16,7 +16,7 @@ Testnet resets: Stellar's network docs say no more resets are scheduled for 2026
 | Package / tool | Pinned version | Calls we use | Verified in |
 | --- | --- | --- | --- |
 | Stellar CLI | 30.0.1 | `contract invoke … --send=no` for reads; `keys generate --fund`; `tx new change-trust`, `tx new path-payment-strict-send` | `stellar --version`; E-003 |
-| `soroban-sdk` | 30.0.0 | Added with the first contract | `cargo search soroban-sdk` (2026-12-14) |
+| `soroban-sdk` | =30.0.0 | `#[contract]`, `#[contractimpl]`, `#[contracterror]`, `#[contractevent]` + `.publish(&env)`, `__constructor`, `token::TokenClient::{transfer(from: &Address, to: impl Into<MuxedAddress>, amount: &i128), balance}`, storage `instance()` / `persistent()` with `extend_ttl(threshold, extend_to)`; tests: `Env::register(contract, args)`, `register_stellar_asset_contract_v2`, `StellarAssetClient::mint`, `mock_all_auths` | Source in `~/.cargo/registry/src/*/soroban-sdk-30.0.0/src` (`token.rs`, `events.rs`, `env.rs`, `storage.rs`), read 2026-12-14 |
 | `@stellar/stellar-sdk` | 17.5.0 | Added with the first chain read in the app | `npm view` (2026-12-14) |
 
 ## Contracts we call (testnet)
@@ -48,6 +48,10 @@ Testnet resets: Stellar's network docs say no more resets are scheduled for 2026
 - Chainlink has no BRL feed on testnet, so BRL series have a single source.
 - The public mainnet RPC rate-limits parallel reads (HTTP 429); read slowly.
 - Circle's testnet faucet requires a reCAPTCHA; use the swap path (D-007).
+- `stellar contract init` (CLI 30.0.1) scaffolds `soroban-sdk = "29"`, not 30; the workspace pins `=30.0.0` by hand.
+- In soroban-sdk 30 the generated `try_*` client methods return typed contract errors only when the function returns `Result<_, Error>`; a function that panics with `panic_with_error!` surfaces as `soroban_sdk::Error`. Contract entry points return `Result`.
+- `token::TokenClient::transfer` takes the recipient as `impl Into<MuxedAddress>`, so pass an owned `Address`; clippy flags a borrowed one.
+- Share accounting with a virtual offset of 1,000 still let a 1,000 USDC donation cost a later 10 USDC depositor about 5%; an offset of 1,000,000 keeps the loss under 0.01% (vault test `donation_cannot_round_a_later_depositor_to_zero`).
 
 ## Environment
 

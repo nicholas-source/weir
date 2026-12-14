@@ -28,7 +28,7 @@ Deadline source: the Stellar Hacks: Full Orbit page on DoraHacks ("The DoraHacks
 
 ### M1 · Walking skeleton
 
-- [ ] Vault: USDC deposits mint shares; withdrawals are limited to free assets (total minus locked collateral); a public read for locked, total and share value — done when the contract gate is green and a property test holds `locked ≤ total` and `withdrawable = total − locked` across random deposit, lock and withdraw sequences
+- [x] Vault: USDC deposits mint shares; withdrawals are limited to free assets (total minus locked collateral); a public read for locked, total and share value — done when the contract gate is green and a property test holds `locked ≤ total` and `withdrawable = total − locked` across random deposit, lock and withdraw sequences — done: `contracts/vault`, 9 tests including 64 random sequences (E-004)
 - [ ] Series and buy: a series stores pair, oracle, guard, strike, ceiling and a slot-aligned expiry, immutable after creation; buying locks N × (C − K) and takes the premium into the vault; a buy that would lock more than the free assets is refused — done when unit tests cover both and the failure paths
 - [ ] Onchain pricing: Black-76 call and put spreads in fixed point, within 0.5% of a floating-point reference on at least 20 cases, inside the Soroban budget — done when the test table passes and the measured CPU is recorded in EVIDENCE
 - [ ] Fix, void and claim per D-003 against the Reflector `price(asset, timestamp)` interface — done when tests cover fixed, late (void), missing record (void) and diverging guard (void), and payouts match N × min(max(S − K, 0), C − K)

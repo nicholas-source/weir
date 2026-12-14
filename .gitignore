@@ -48,3 +48,6 @@ next-env.d.ts
 *.pem
 *.key
 .DS_Store
+
+# Contract build output
+/contracts/target/
