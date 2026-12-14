@@ -304,5 +304,11 @@ fn mul_div(a: i128, b: i128, d: i128) -> Result<i128, Error> {
     Ok(a.checked_mul(b).ok_or(Error::Overflow)? / d)
 }
 
+pub mod pricing;
+#[cfg(test)]
+mod pricing_reference;
+
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod test_pricing;
