@@ -1,10 +1,10 @@
 # State
 
-_Last verified: 2026-12-14 19:00 UTC_
+_Last verified: 2026-12-14 19:35 UTC at ae88dd0_
 
 **Thesis:** FX protection for stablecoin invoices: fully funded the moment it's sold, paid at a price neither side can move.
 **Milestone:** M1 · Walking skeleton (checkpoint 2026-12-20 18:00 UTC); M0 closed 2026-12-14 · **Deadline:** 2026-12-29 20:00 UTC
-**Next action:** The app server-renders the live vault and the latest oracle records; then the signature component three ways on the real position (PLAN, M1).
+**Next action:** Choose the signature variant (section, staff or ribbon) by screenshot; then move the scene under the number on phones, fix the audit warnings, and remove the lab route (PLAN, M1).
 **Blocked on:** nothing
 
 ## Works (verified this session)
@@ -23,12 +23,13 @@ _Last verified: 2026-12-14 19:00 UTC_
 
 | What | Network or environment | Address / URL | Last checked |
 | --- | --- | --- | --- |
-| Web app (starter screen, no product UI yet) | Vercel production | https://weir-omega.vercel.app | 2026-12-14 |
+| Web app: the ceiling, the weir scene and the cover note, from testnet | Vercel production | https://weir-omega.vercel.app | 2026-12-14 |
 | Weir vault | Stellar testnet | `CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK` | 2026-12-14 |
 
 ## Broken or unverified
 
-- The deployed first screen is still the starter: placeholder accent colour, default typeface, a placeholder `llms.txt`. The signed-off direction (D-009, D-010) replaces it once real vault data exists to render.
+- `llms.txt` is still the starter's placeholder; on phones the scene starts below the first screen (728 px of 812).
+- `src/lib/last-read.ts` is an unused starter file; its removal was left to the maintainer.
 - The EUR-versus-EURC divergence limit is not calibrated yet (one reading: about 9 bp). The web app has no tests yet; `npm test` is added with the first one.
 
 ## Claims not yet verified
