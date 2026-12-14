@@ -77,6 +77,12 @@ export function SignatureLive({
             {p.stale ? "stale" : "live"}
           </span>
         </dd>
+        {p.stale && (
+          <dd className="col-span-2 -mt-0.5 mb-1 text-small text-mist">
+            The oracle has repeated this exact value for over an hour. If a series&rsquo; fixing landed on a record like this,
+            Weir would refuse it, void the series and refund every premium.
+          </dd>
+        )}
         <dt className="font-head text-small leading-7 text-dim">EUR/USD</dt>
         <dd className="tabular-nums">{p.price.toFixed(5)}</dd>
         <dt className="font-head text-small leading-7 text-dim">Invoice</dt>

@@ -1,36 +1,94 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Weir
 
-## Getting Started
+**FX protection for stablecoin invoices: fully funded the moment it's sold, paid at a price neither side can move.**
 
-First, run the development server:
+[![ci](https://github.com/nicholas-source/weir/actions/workflows/ci.yml/badge.svg)](https://github.com/nicholas-source/weir/actions/workflows/ci.yml)
+[Live app](https://weir-omega.vercel.app) ·
+[Vault on testnet](https://stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK) ·
+[Proof](#proof-nothing-here-is-a-mockup) ·
+[Run it](#run-it) ·
+[Limits](#limits)
+
+[![The live first screen: a €50,000 invoice due 15 January costs at most $54,259, beside the invoice's cost drawn as water rising against a weir](docs/media/first-screen.png)](https://weir-omega.vercel.app)
+
+A business that pays a €50,000 supplier invoice in dollar stablecoins carries the exchange rate until the day it pays. In 2025 that same invoice cost **$50,990 on 13 January and $59,185 on 17 September** at the ECB's reference rates ([1.0198 and 1.1837](https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.USD.EUR.SP00.A)). FX providers sell forward contracts for this ([Bibby, 2025](https://www.bibbyfinancialservices.com/assets/documents/bltcaabb0e00358b2d2/blte04864e15d01ca6f/trading-places-bfs-international-trade-report-2025.pdf)); on Stellar, no live product sells it onchain.
+
+Weir sells **capped FX cover** from a USDC vault on Stellar. A cover pays the difference if EUR/USD fixes above its strike, up to a ceiling, so the invoice costs at most a known amount. Two things make it trustworthy:
+
+- **Fully funded the moment it's sold.** Buying locks the cover's full maximum payout in the vault, in the same transaction. Liquidity providers cannot withdraw locked collateral; a buy the vault cannot fund in full is refused.
+- **Paid at a price neither side can move.** At expiry anyone may fix the series, and the contract reads the Reflector oracle's record for that exact five-minute slot, nothing else. It refuses a missing record, a frozen feed (the same value for an hour) and a record that disagrees with a second source; then the series is void and every premium is refunded.
+
+**Judges, start here:** the [live app](https://weir-omega.vercel.app) (no wallet needed, read from testnet every five minutes) → `npm run verify` (one minute, no keys) → the [round trip's transactions](#proof-nothing-here-is-a-mockup).
+
+## Proof: nothing here is a mockup
+
+Everything below is on Stellar testnet now. One full round trip ran on 2026-12-14 against the real Reflector oracle ([script](scripts/testnet-round-trip.sh), [state](deployments/testnet.json)):
+
+| Step | What happened | Transaction |
+| --- | --- | --- |
+| Deposit | A liquidity provider put 1,000 USDC into the vault | [`f8818072…`](https://stellar.expert/explorer/testnet/tx/f88180724ada6da5dae1791e6aa3ed9ebf378d559d3b2eb17dfb6fea0ad661ce) |
+| Series | EUR call on Reflector fiat EUR, strike 1.0748, ceiling 1.0798, fixing 18:50 UTC, guarded by EURC | [`80c848b6…`](https://stellar.expert/explorer/testnet/tx/80c848b6b8de72acc48019d846d6172cc5fa86e13590114fa36775ab1ba37eaa) |
+| Buy | €10,000 of cover for a 6.2101128 USDC premium; the 50 USDC maximum payout locked | [`1a061efa…`](https://stellar.expert/explorer/testnet/tx/1a061efaaaf1b5545db13b4b7257d15877c60bc1b3fbc51501ae8fc7b01dd7eb) |
+| Fix | Fixed from the 18:50 UTC record, 1.07539948; EURC 12 bp away, inside the 50 bp guard | [`53e84d00…`](https://stellar.expert/explorer/testnet/tx/53e84d008dea07def6141aa9cc8bb5dee35bdf04cba0aa792a3e6773ea555244) |
+| Claim | Paid €10,000 × (1.07539948 − 1.0748) = 5.9948402 USDC, exactly | [`3eb01d6e…`](https://stellar.expert/explorer/testnet/tx/3eb01d6ea8be7d1f59a5c3b43aa718a2597376916cbd1a056c7d23598e513a52) |
+
+Each transaction's RPC record is saved in [`docs/evidence/E-007`](docs/evidence/E-007), so the proof outlives a testnet reset. Measured on the deployed contract, a quote costs 3.6 million CPU instructions (0.91% of Soroban's limit) and a fix with all its checks 8.1 million (2.0%).
+
+Two contract faults surfaced only on testnet and are fixed, with regression tests ([D-012](docs/DECISIONS.md)): a premium priced from the ledger clock changed between the buyer's signature and execution, and a series with no covers could not be fixed.
+
+### Verify without trusting this README
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/nicholas-source/weir && cd weir
+npm ci
+npm run verify      # reads the vault, the paid cover and the live series from testnet; no keys
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`verify` recomputes the round trip's payout from the oracle's own record for the expiry slot and checks the vault's accounting. In a browser, with no wallet: the [vault contract](https://stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK) and the [Reflector fiat oracle](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Piece | Where | What it guarantees |
+| --- | --- | --- |
+| Vault | [`contracts/vault/src/lib.rs`](contracts/vault/src/lib.rs) | USDC deposits mint shares; withdrawals never touch locked collateral; a virtual share offset blocks first-depositor inflation |
+| Pricing | [`contracts/vault/src/pricing.rs`](contracts/vault/src/pricing.rs) | Black-76 call and put spreads in 18-decimal integers; within 2.7 × 10⁻¹¹ of a double-precision reference on 136 cases ([generator](scripts/pricing-reference.py)) |
+| Series and cover | [`contracts/vault/src/cover.rs`](contracts/vault/src/cover.rs) | Terms fixed at creation; a buy locks the full maximum payout and the premium until settlement |
+| Fix, void, claim | [`contracts/vault/src/cover.rs`](contracts/vault/src/cover.rs) | Payout = notional × min(max(fixing − strike, 0), ceiling − strike), from the expiry record only; refusals void the series and refund premiums |
+| First screen | [`src/`](src) | Server-rendered from testnet every five minutes: the live quote, twenty hours of oracle records, the paid cover |
 
-## Learn More
+The public series quoted on the first screen fixes on Fri 15 Jan 2027 at 14:00 UTC: strike 1.0808, ceiling 1.1008, volatility 6% (set by the vault from the 5.45% 90-day realised volatility of the ECB rate). Why each choice was made is in [`docs/DECISIONS.md`](docs/DECISIONS.md); verified facts about every dependency, with the traps found, are in [`docs/CONTEXT.md`](docs/CONTEXT.md).
 
-To learn more about Next.js, take a look at the following resources:
+## Run it
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Web app (Node 26):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm ci
+npm run dev           # http://localhost:3000, reading from testnet
+npm run lint && npm run typecheck && npm run build
+```
 
-## Deploy on Vercel
+Contracts (Rust 1.100.1, target `wasm32v1-none`, Stellar CLI 30.0.1):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+cd contracts
+cargo test            # 35 tests: vault invariants, pricing against the reference, settlement
+stellar contract build
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The full round trip on testnet, deploying a fresh vault if the contract changed (creates three local testnet identities funded by Friendbot; needs `jq`):
+
+```bash
+scripts/testnet-round-trip.sh
+```
+
+Buying from the app is a copyable CLI command for now; wallet checkout is in progress.
+
+## Limits
+
+- **Testnet only, and not audited.** The vault's liquidity is seeded by this project.
+- **Testnet price feeds are imperfect.** Reflector's testnet fiat EUR held one value overnight and updates coarsely in the evening ([E-002](docs/evidence/E-002-reflector-fx-feed-2026-12-14.txt), [E-008](docs/evidence/E-008-eur-evening-testnet-vs-mainnet.txt)); Weir refuses to fix on such a record, which is why fixings are set in trading hours.
+- **The guard limit is provisional.** EURC within 30 bp is set from four readings; it is recalibrated with more weekday data. A Chainlink guard is not built.
+- **Basis and dollar risk.** A cover pays against the oracle's EUR/USD, not the rate your bank gives you, and pays in USDC, which is treated as worth a dollar.
+- **Volatility is the vault's setting,** not a market-implied figure.
+- **A buy can straddle an oracle slot** between simulation and execution and fail cleanly; quote again.

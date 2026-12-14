@@ -32,7 +32,17 @@ export function FirstScreen({ s, variant }: { s: Snapshot; variant: Variant }) {
               <em className="text-foam">FX protection for stablecoin invoices:</em> fully funded the moment it&rsquo;s sold, paid at a
               price neither side can move.
             </h1>
-            <p className="mt-[clamp(1.25rem,3vw,2.25rem)] font-head text-ask font-semibold text-foam">
+            <p className="mt-3 max-w-[44ch] text-small text-dim">
+              In 2025 a €50,000 invoice cost $50,990 in January and $59,185 by September, at the{" "}
+              <a
+                href="https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.USD.EUR.SP00.A"
+                className="underline decoration-rule underline-offset-4 hover:decoration-mist"
+              >
+                ECB&rsquo;s reference rates
+              </a>
+              .
+            </p>
+            <p className="mt-[clamp(1.1rem,2.6vw,2rem)] font-head text-ask font-semibold text-foam">
               Your {eur(q.notional)} invoice, due {day(ser.expiry)}, costs at most
             </p>
             <p className="mt-1 font-head text-ceiling font-extrabold tracking-[-0.035em] text-white tabular-nums [font-variation-settings:'opsz'_96]">
