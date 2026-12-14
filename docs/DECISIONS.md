@@ -76,3 +76,10 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** A alone (an instrument as hero; the staff gauge duplicates the chart, and the condensed capitals over-shout a long thesis). B alone (a calm document as first screen; least distinctive). C alone (a pale card with a grotesque and a monospace reads as a generic finance dashboard).
 **Consequences:** The fused first screen is rendered and signed off by screenshot before product UI code; the signature component is then built three ways on real data at M1.
 **Evidence:** Specimens and screenshots kept in the private design folder.
+
+## D-010 · The fused first screen and receipt are signed off · 2026-12-14 · accepted
+
+**Context:** D-009 required the fused direction to be rendered on real data and signed off by screenshot before product UI code.
+**Decision:** Signed off as rendered at 375 and 1440 px on 95 Reflector fiat EUR/USD records from testnet (to 17:20 UTC): the "costs at most" number with the condition sentence; the weir scene (water as invoice cost, hatched stale stretch, the crest as the ceiling, the band the vault pays, the spill); a keyboard-operable scrubber over every oracle record; and the minted cover note as the receipt (guilloché and note number from the terms hash, microtext border, a seal stating the locked amount, four states).
+**Consequences:** Build-time refinements already noted: truncate the oracle address with a copy control; fit the scene header on one line on phones; animate the crest only where motion carries meaning. Scene labels stay at 12 px or larger at every width (the phone gets its own scene geometry, not a scaled drawing).
+**Evidence:** Specimen and screenshots kept in the private design folder.

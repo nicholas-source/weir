@@ -7,8 +7,8 @@ Deadline source: the Stellar Hacks: Full Orbit page on DoraHacks ("The DoraHacks
 
 | # | Milestone | When | Exit criteria (a stranger could check these) | Due | Status |
 | --- | --- | --- | --- | --- | --- |
-| M0 | Rigged | 10% | D-001 recorded; app deployed to production; build rules and docs in place; design direction locked before any product UI code: three directions rendered on real testnet data and chosen by screenshot, recorded in DECISIONS | 2026-12-16 05:00 UTC | in progress |
-| M1 | Walking skeleton | 40% | On testnet, through the deployed app: the vault takes a USDC deposit, sells one cap with its collateral locked, and a fix reads the oracle record at expiry; the signature component renders that real position, chosen from three variants | 2026-12-20 18:00 UTC | |
+| M0 | Rigged | 10% | D-001 recorded; app deployed to production; build rules and docs in place; design direction locked before any product UI code: three directions rendered on real testnet data and chosen by screenshot, recorded in DECISIONS | 2026-12-16 05:00 UTC | done 2026-12-14 |
+| M1 | Walking skeleton | 40% | On testnet, through the deployed app: the vault takes a USDC deposit, sells one cap with its collateral locked, and a fix reads the oracle record at expiry; the signature component renders that real position, chosen from three variants | 2026-12-20 18:00 UTC | in progress |
 | M2 | Core claim | 65% | The thesis end to end with real data: quote, buy, fix and pay out; and the refusal path: a stale or diverging price is refused onchain, the series is voided, and the premium comes back | 2026-12-24 12:50 UTC | |
 | M3 | UI pass | 75% | Design critique and polish findings fixed; motion pass done; `scripts/ui-audit.mjs` shows no FAIL lines on the deployed app; first screen beats the best reference with names hidden | 2026-12-26 01:10 UTC | |
 | M4 | Proof surface | freeze | README proof section; every public claim has a verified row in the claims table; demo video recorded on the finished UI; benchmark run | 2026-12-27 20:00 UTC | |
@@ -24,11 +24,17 @@ Deadline source: the Stellar Hacks: Full Orbit page on DoraHacks ("The DoraHacks
 - [x] Weekday oracle feed check (testnet vs mainnet) — done: E-002
 - [x] Check the Full Orbit builds gallery for another entry named Weir — done: D-008 (gallery private; no Stellar project named Weir)
 - [x] Design direction chosen — D-009
-- [ ] The fused first screen (D-009) rendered at 375 and 1440 px on real testnet data and signed off by screenshot
+- [x] The fused first screen (D-009) rendered at 375 and 1440 px on real testnet data and signed off by screenshot — D-010
 
 ### M1 · Walking skeleton
 
-- Detailed at M0 close. Scope: vault deposit and withdraw, series creation, buy with collateral lock, fix at expiry, the signature component on a real position.
+- [ ] Vault: USDC deposits mint shares; withdrawals are limited to free assets (total minus locked collateral); a public read for locked, total and share value — done when the contract gate is green and a property test holds `locked ≤ total` and `withdrawable = total − locked` across random deposit, lock and withdraw sequences
+- [ ] Series and buy: a series stores pair, oracle, guard, strike, ceiling and a slot-aligned expiry, immutable after creation; buying locks N × (C − K) and takes the premium into the vault; a buy that would lock more than the free assets is refused — done when unit tests cover both and the failure paths
+- [ ] Onchain pricing: Black-76 call and put spreads in fixed point, within 0.5% of a floating-point reference on at least 20 cases, inside the Soroban budget — done when the test table passes and the measured CPU is recorded in EVIDENCE
+- [ ] Fix, void and claim per D-003 against the Reflector `price(asset, timestamp)` interface — done when tests cover fixed, late (void), missing record (void) and diverging guard (void), and payouts match N × min(max(S − K, 0), C − K)
+- [ ] Contract gate in CI (fmt, clippy with warnings denied, test, build)
+- [ ] Deployed to testnet and one real round trip by script: deposit, create a short-expiry series, buy, fix from the real oracle record, claim — done when every transaction hash and its captured JSON are in EVIDENCE
+- [ ] The app server-renders the live vault and the latest records; the signature component is built three ways on the real position and one is chosen by screenshot
 
 ### M2 · Core claim
 

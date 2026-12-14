@@ -3,8 +3,8 @@
 _Last verified: 2026-12-14 17:12 UTC_
 
 **Thesis:** FX protection for stablecoin invoices: fully funded the moment it's sold, paid at a price neither side can move.
-**Milestone:** M0 · Rigged (checkpoint 2026-12-16 05:00 UTC) · **Deadline:** 2026-12-29 20:00 UTC
-**Next action:** Check the Full Orbit builds gallery for another entry named Weir, then lock the design direction (PLAN, M0).
+**Milestone:** M1 · Walking skeleton (checkpoint 2026-12-20 18:00 UTC); M0 closed 2026-12-14 · **Deadline:** 2026-12-29 20:00 UTC
+**Next action:** The vault contract: shares, free versus locked assets, and the invariant property test (PLAN, M1).
 **Blocked on:** nothing
 
 ## Works (verified this session)
@@ -24,7 +24,7 @@ _Last verified: 2026-12-14 17:12 UTC_
 
 ## Broken or unverified
 
-- The first screen is the starter: placeholder accent colour, default typeface, a placeholder `llms.txt`, and a 6-line headline at 375 px (audit warnings). Replaced at the design direction step.
+- The deployed first screen is still the starter: placeholder accent colour, default typeface, a placeholder `llms.txt`. The signed-off direction (D-009, D-010) replaces it once real vault data exists to render.
 - No contracts and no tests yet; `npm test` is added with the first test.
 
 ## Claims not yet verified
@@ -33,5 +33,5 @@ _Last verified: 2026-12-14 17:12 UTC_
 
 ## Open questions
 
-- Which pair leads the first screen: EUR on the fiat oracle (the real FX index; live on weekdays, stale overnight) or EURC on the CEX oracle with the Chainlink guard? Decide at the design direction step, with D-006 applied either way.
+- Which pair leads: the signed-off direction uses EUR on the fiat oracle (the FX index itself). A second source for its guard is still open; EURC (Reflector CEX, Chainlink) trades about 0.44% below fiat EUR, so the limit must be calibrated, not assumed.
 - The EURC divergence limit: calibrate from weekday data during M1.
