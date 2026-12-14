@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BuyCommand } from "@/components/buy-command";
+import { BuyPanel } from "@/components/buy-panel";
 import { CoverNote } from "@/components/cover-note";
 import { Signature } from "@/components/signature";
 import type { Variant } from "@/components/signature-live";
@@ -72,7 +72,7 @@ export function FirstScreen({ s, variant }: { s: Snapshot; variant: Variant }) {
                 </div>
               ))}
             </dl>
-            <BuyCommand vault={s.contracts.vault} series={ser.id} notional={q.notional} maxPremium={q.premium} />
+            <BuyPanel series={ser.id} strike={ser.strike} defaultNotional={q.notional} freeAssets={s.vault.free} />
           </div>
         </section>
 

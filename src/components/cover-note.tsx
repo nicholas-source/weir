@@ -1,12 +1,12 @@
-import { createHash } from "node:crypto";
 import { stamp, usd2, usd7, eur, rate, short } from "@/lib/format";
+import { coverKey, fingerprint, noteId as toNoteId } from "@/lib/seed";
 import type { Snapshot } from "@/lib/snapshot";
 
 /** Deterministic bytes from the cover's terms: the guilloché and seal are drawn from them, so two
  *  covers never print alike and the same cover always prints the same. */
 function bytes(seed: string) {
-  const h = createHash("sha256").update(seed).digest();
-  return (i: number) => h[i % h.length];
+  const hex = fingerprint(seed);
+  return (i: number) => parseInt(hex.slice((i * 2) % 64, ((i * 2) % 64) + 2), 16);
 }
 
 function Guilloche({ seed }: { seed: string }) {
@@ -32,7 +32,7 @@ function Guilloche({ seed }: { seed: string }) {
   );
 }
 
-function Seal({ amount, label }: { amount: string; label: string }) {
+function Seal({ amount, label, word }: { amount: string; label: string; word: string }) {
   const ring = `${label} · ${label} ·`;
   return (
     <svg viewBox="0 0 200 200" className="h-auto w-[clamp(132px,22vw,170px)] justify-self-center" aria-hidden="true">
@@ -50,7 +50,7 @@ function Seal({ amount, label }: { amount: string; label: string }) {
         {amount}
       </text>
       <text x="100" y="118" textAnchor="middle" fontSize="13" fill="var(--color-ink-soft)" className="font-read">
-        paid
+        {word}
       </text>
     </svg>
   );
@@ -58,12 +58,36 @@ function Seal({ amount, label }: { amount: string; label: string }) {
 
 const STATES = ["Funded", "Fixed", "Paid", "Void · refunded"] as const;
 
-/** The receipt: a real cover from the vault, printed from its own terms. */
-export function CoverNote({ s }: { s: Snapshot }) {
-  const r = s.receipt;
-  const seed = `${s.contracts.vault}|${r.cover}|${r.series}|${r.strike}|${r.ceiling}|${r.expiry}|${r.notional}`;
+/** What the seal states, by the cover's state: the money locked, owed, paid or refunded. */
+function sealFor(r: NoteData, state: string) {
+  if (state === "Void · refunded") return { amount: usd2(r.premium), word: "refunded", label: `VOID · ${usd7(r.premium)} PREMIUM REFUNDED` };
+  if (state === "Paid") return { amount: usd2(r.payout ?? 0), word: "paid", label: `PAID · ${usd7(r.payout ?? 0)} FROM THE VAULT` };
+  if (state === "Fixed") return { amount: usd2(r.payout ?? 0), word: "owed", label: `FIXED · ${usd7(r.payout ?? 0)} OWED BY THE VAULT` };
+  return { amount: usd2(r.maxPayout), word: "locked", label: `FUNDED · ${usd7(r.maxPayout)} LOCKED IN THE VAULT` };
+}
+
+export type NoteData = {
+  vault: string;
+  cover: number;
+  series: number;
+  notional: number;
+  premium: number;
+  maxPayout: number;
+  strike: number;
+  ceiling: number;
+  expiry: number;
+  status: string;
+  claimed: boolean;
+  fixingPrice: number | null;
+  payout: number | null;
+};
+
+/** A cover from the vault, printed from its own terms. Pure: renders on the server or in the browser. */
+export function CoverNoteView({ r, footer }: { r: NoteData; footer?: React.ReactNode }) {
+  const seed = coverKey(r.vault, r.cover, r.series, r.strike, r.ceiling, r.expiry, r.notional);
+  const id = toNoteId(fingerprint(seed));
   const state = r.status === "Void" ? "Void · refunded" : r.status === "Fixed" ? (r.claimed ? "Paid" : "Fixed") : "Funded";
-  const micro = `WEIR COVER ${r.noteId} · EUR/USD ${rate(r.strike)}–${rate(r.ceiling)} · ${r.notional} EUR · FIX ${new Date(r.expiry * 1000).toISOString().slice(0, 16)}Z · `;
+  const micro = `WEIR COVER ${id} · EUR/USD ${rate(r.strike)}–${rate(r.ceiling)} · ${r.notional} EUR · FIX ${new Date(r.expiry * 1000).toISOString().slice(0, 16)}Z · `;
 
   return (
     <article className="relative overflow-hidden rounded-[4px] bg-paper p-[clamp(1.1rem,3vw,2.1rem)] text-ink shadow-[0_30px_60px_-30px_black]">
@@ -80,7 +104,7 @@ export function CoverNote({ s }: { s: Snapshot }) {
       <Guilloche seed={seed} />
       <div className="mt-3.5 flex items-baseline justify-between gap-4 font-head text-label font-semibold uppercase tracking-[0.08em] text-ink-soft">
         <span>Cover note · EUR/USD</span>
-        <code className="font-code normal-case tracking-normal">No. {r.noteId}</code>
+        <code className="font-code normal-case tracking-normal">No. {id}</code>
       </div>
       <h3 className="mt-2 max-w-[24ch] font-read text-note-title font-semibold">
         Protection on {eur(r.notional)} from {rate(r.strike)} to {rate(r.ceiling)}
@@ -100,7 +124,7 @@ export function CoverNote({ s }: { s: Snapshot }) {
             </div>
           ))}
         </dl>
-        <Seal amount={r.payout != null ? `$${r.payout.toFixed(2)}` : usd2(r.maxPayout)} label={`${state.toUpperCase()} · ${usd7(r.payout ?? r.maxPayout)} FROM THE VAULT`} />
+        <Seal {...sealFor(r, state)} />
       </div>
       <div className="mt-4 flex flex-wrap gap-2" aria-label="Cover state">
         {STATES.map((st) => (
@@ -117,12 +141,21 @@ export function CoverNote({ s }: { s: Snapshot }) {
       </div>
       <p className="mt-4 text-small text-ink-soft">
         Cover {r.cover} on series {r.series} of vault{" "}
-        <a className="font-code underline underline-offset-4" href={`https://stellar.expert/explorer/testnet/contract/${s.contracts.vault}`}>
-          {short(s.contracts.vault)}
+        <a className="font-code underline underline-offset-4" href={`https://stellar.expert/explorer/testnet/contract/${r.vault}`}>
+          {short(r.vault)}
         </a>
-        , read from Stellar testnet. The fixing is the Reflector record for {stamp(r.expiry)}; the payout is {eur(r.notional)} ×
-        ({r.fixingPrice != null ? r.fixingPrice.toFixed(8) : "fixing"} − {rate(r.strike)}).
+        , read from Stellar testnet.{" "}
+        {r.fixingPrice != null
+          ? `The fixing is the Reflector record for ${stamp(r.expiry)}; the payout is ${eur(r.notional)} × (${r.fixingPrice.toFixed(8)} − ${rate(r.strike)}).`
+          : `It fixes from the Reflector record for ${stamp(r.expiry)}.`}
       </p>
+      {footer}
     </article>
   );
+}
+
+/** The receipt on the first screen: cover 0 from the testnet round trip. */
+export function CoverNote({ s }: { s: Snapshot }) {
+  const r = s.receipt;
+  return <CoverNoteView r={{ ...r, vault: s.contracts.vault }} />;
 }

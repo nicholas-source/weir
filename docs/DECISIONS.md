@@ -128,3 +128,11 @@ Append-only. To change a decision, add a new entry that supersedes it.
 - **Measurable advantage now:** no honest baseline is sourced yet (a bank FX forward's lead time and credit requirements need a primary source). Revisit at M4 rather than invent one.
 - **Keyboard order on desktop** (the scrubber comes before "Lock this ceiling" because the DOM follows the phone layout): low visibility, and the keyboard reaches both.
 - **Masked comparison and cold judges:** scheduled for the M3 UI pass, after the M2 interface changes.
+
+## D-016 · Wallets through the Stellar Wallets Kit with our own picker; test USDC in one signature · 2026-12-14 · accepted
+
+**Context:** M2 needs buying from a browser wallet. The kit supports every major Stellar wallet but ships its own modal (a recognisable kit look) and heavy optional dependencies.
+**Decision:** Use `@creit.tech/stellar-wallets-kit` 2.8.0 for connection and signing only, loaded when the visitor clicks "Lock this ceiling", with browser-wallet modules only (Varial, formerly Freighter; xBull; Albedo; LOBSTR; Hana; Rabet). The picker, balances, quote and steps are our own UI. Test USDC takes one signature: Friendbot funds a new account, then one transaction adds the USDC trustline and swaps XLM for USDC (D-007). The buyer's premium limit is the live quote plus 0.5% headroom, covering a change of oracle slot between quote and execution (D-012). The CLI command stays available for visitors without a wallet.
+**Alternatives:** `@stellar/freighter-api` alone (lighter, but excludes xBull, LOBSTR and web wallets); the kit's built-in modal (fast, but its default look).
+**Consequences:** Automated end-to-end tests use Albedo, a web wallet, so no extension is needed (`scripts/e2e-wallet-buy.cjs`). The project seeded the vault with 20,000 more USDC (E-010), disclosed in the README's limits.
+**Evidence:** E-009, E-010.

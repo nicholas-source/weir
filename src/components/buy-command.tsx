@@ -4,8 +4,20 @@ import { useState } from "react";
 
 /** Until the wallet flow ships, the cover can be bought from a terminal with the Stellar CLI.
  *  The command is real: it quotes and buys on testnet with the account you name. */
-export function BuyCommand({ vault, series, notional, maxPremium }: { vault: string; series: number; notional: number; maxPremium: number }) {
-  const [open, setOpen] = useState(false);
+export function BuyCommand({
+  vault,
+  series,
+  notional,
+  maxPremium,
+  inline = false,
+}: {
+  vault: string;
+  series: number;
+  notional: number;
+  maxPremium: number;
+  inline?: boolean;
+}) {
+  const [open, setOpen] = useState(inline);
   const [copied, setCopied] = useState(false);
   const units = BigInt(Math.round(notional)) * BigInt(10_000_000);
   // A little headroom over the live quote, since the quote is re-read when the buy executes.
@@ -16,7 +28,8 @@ export function BuyCommand({ vault, series, notional, maxPremium }: { vault: str
   ].join("\n");
 
   return (
-    <div className="mt-6">
+    <div className={inline ? "mt-2" : "mt-6"}>
+      {!inline && (
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <button
           type="button"
@@ -29,8 +42,9 @@ export function BuyCommand({ vault, series, notional, maxPremium }: { vault: str
         </button>
         <span className="font-head text-small text-mist">From your terminal for now; wallet checkout is next.</span>
       </div>
+      )}
       {open && (
-        <div id="buy-command" className="mt-4 rounded-xl border border-rule bg-[oklch(0.21_0.025_200)] p-4">
+        <div id="buy-command" className="mt-3 rounded-xl border border-rule bg-[oklch(0.21_0.025_200)] p-4">
           <p className="font-head text-small text-mist">
             Needs the Stellar CLI and a testnet account holding USDC. The vault refuses the buy if the premium has risen past
             your limit or it cannot lock the full payout.

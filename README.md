@@ -82,11 +82,11 @@ The full round trip on testnet, deploying a fresh vault if the contract changed 
 scripts/testnet-round-trip.sh
 ```
 
-Buying from the app is a copyable CLI command for now; wallet checkout is in progress.
+Buy from the page with a Stellar wallet on testnet (Varial, xBull, Albedo, LOBSTR, Hana or Rabet); "Get test USDC" funds a new account in one signature. A copyable CLI command is offered for visitors without a wallet. An end-to-end run with a real web wallet: `scripts/e2e-wallet-buy.cjs`.
 
 ## Limits
 
-- **Testnet only, and not audited.** The vault's liquidity is seeded by this project.
+- **Testnet only, and not audited.** The vault's liquidity (21,000 USDC) is seeded by this project ([E-010](docs/EVIDENCE.md)).
 - **Testnet price feeds are imperfect.** Reflector's testnet fiat EUR held one value overnight and updates coarsely in the evening ([E-002](docs/evidence/E-002-reflector-fx-feed-2026-12-14.txt), [E-008](docs/evidence/E-008-eur-evening-testnet-vs-mainnet.txt)); Weir refuses to fix on such a record, which is why fixings are set in trading hours.
 - **The guard limit is provisional.** EURC within 30 bp is set from four readings; it is recalibrated with more weekday data. A Chainlink guard is not built.
 - **Basis and dollar risk.** A cover pays against the oracle's EUR/USD, not the rate your bank gives you, and pays in USDC, which is treated as worth a dollar.

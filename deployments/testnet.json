@@ -97,5 +97,24 @@
     "id": 1,
     "tx": "3ffb8fc9fa77e4454151a6b3ebb5f04fa59ba0250d8b8598fb6ad043a07d9575",
     "note": "EUR call, strike 1.0808, ceiling 1.1008, fixing 2027-01-15 14:00 UTC, sigma 6%, guard EURC 30 bp"
+  },
+  "lp_topup": {
+    "swap": "2c98c190b2535f746ab3e712ecd08a72ae3247a5b46db083327d877e4e70dded",
+    "deposit": "f3388b480800c988bca32196d2c4a38fe9e4092349e13b640029a308628eb704",
+    "usdc": 20000
+  },
+  "wallet_e2e": {
+    "wallet": "Albedo",
+    "account": "GCAPXRA2W6SDYS5QL26DPTBP5BWUVXYWEFZB2R4KERAOMHHI7FW3IC4V",
+    "covers": [
+      1,
+      2
+    ],
+    "txs": {
+      "fund_1": "3a870e2349b08a6a5febc716b57b6eec806d926c4e1e32aa629f6452a03fedb4",
+      "buy_1": "a966f561e6c6103aca9e1366862146cf1a7847b76cf1979fcf230004eec1d43e",
+      "fund_2": "152b00229df19b325b2773dec0ef688ee5d3926720f049948dc01fad38c8294d",
+      "buy_2": "739049fd65c978130225900b762a992e5b42ac8b9d8df3cbdf2e0b7925787155"
+    }
   }
 }

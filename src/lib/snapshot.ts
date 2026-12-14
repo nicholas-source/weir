@@ -1,10 +1,10 @@
 // Everything the first screen shows, read from Stellar testnet in one cached pass. The page
 // renders this on the server, so the number, the scene and the receipt are in the first HTML.
 // Re-read every five minutes: the oracle publishes one record per 300-second slot.
-import { createHash } from "node:crypto";
 import { cacheLife } from "next/cache";
 import { readCover, readPriceAt, readQuote, readSeries, readVault } from "./chain";
 import { CONTRACTS, FEATURED, ORACLE_DECIMALS, SLOT_SECONDS, TOKEN_DECIMALS } from "./network";
+import { coverKey, fingerprint, noteId } from "./seed";
 
 const PX = 10 ** ORACLE_DECIMALS;
 const UNIT = 10 ** TOKEN_DECIMALS;
@@ -125,16 +125,9 @@ export async function readSnapshot(): Promise<Snapshot> {
   const c = cover.value;
   const payout =
     rStatus === "Fixed" ? Number((c.notional * rs.payout_per_unit) / WAD) / UNIT : rStatus === "Void" ? usd(c.premium) : null;
-  const termsKey = [
-    "EUR/USD",
-    rs.terms.strike,
-    rs.terms.bound,
-    rs.terms.expiry,
-    c.notional,
-    CONTRACTS.vault,
-    c.series,
-  ].join("|");
-  const hash = createHash("sha256").update(termsKey).digest("hex");
+  const id = noteId(
+    fingerprint(coverKey(CONTRACTS.vault, FEATURED.receiptCover, c.series, px(rs.terms.strike), px(rs.terms.bound), Number(rs.terms.expiry), usd(c.notional))),
+  );
 
   return {
     readAt: new Date().toISOString(),
@@ -163,7 +156,7 @@ export async function readSnapshot(): Promise<Snapshot> {
     receipt: {
       cover: FEATURED.receiptCover,
       series: c.series,
-      noteId: `${hash.slice(0, 4)}·${hash.slice(4, 8)}·${hash.slice(8, 12)}`,
+      noteId: id,
       notional: usd(c.notional),
       premium: usd(c.premium),
       maxPayout: usd(c.max_payout),

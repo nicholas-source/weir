@@ -18,7 +18,8 @@ Testnet resets: Stellar's network docs say no more resets are scheduled for 2026
 | --- | --- | --- | --- |
 | Stellar CLI | 30.0.1 | `contract invoke … --send=no` for reads; `keys generate --fund`; `tx new change-trust`, `tx new path-payment-strict-send` | `stellar --version`; E-003 |
 | `soroban-sdk` | =30.0.0 | `#[contract]`, `#[contractimpl]`, `#[contracterror]`, `#[contractevent]` + `.publish(&env)`, `__constructor`, `token::TokenClient::{transfer(from: &Address, to: impl Into<MuxedAddress>, amount: &i128), balance}`, storage `instance()` / `persistent()` with `extend_ttl(threshold, extend_to)`; tests: `Env::register(contract, args)`, `register_stellar_asset_contract_v2`, `StellarAssetClient::mint`, `mock_all_auths` | Source in `~/.cargo/registry/src/*/soroban-sdk-30.0.0/src` (`token.rs`, `events.rs`, `env.rs`, `storage.rs`), read 2026-12-14 |
-| `@stellar/stellar-sdk` | 17.5.0 | Added with the first chain read in the app | `npm view` (2026-12-14) |
+| `@stellar/stellar-sdk` | 17.5.0 | `rpc.Server` (`simulateTransaction`, `prepareTransaction`, `sendTransaction`, `getTransaction`, `getAccount`), `TransactionBuilder.fromXdr` / `tx.toXdr()` (the `XDR` spellings are deprecated since 17.0), `Contract.call`, `nativeToScVal`, `scValToNative`, `Operation.changeTrust`, `Operation.pathPaymentStrictSend` | `node_modules/@stellar/stellar-sdk/lib/esm/**/*.d.ts`, read 2026-12-14 |
+| `@creit.tech/stellar-wallets-kit` | 2.8.0 | `StellarWalletsKit.init({ modules, network })`, `refreshSupportedWallets`, `setWallet`, `fetchAddress`, `signTransaction(xdr, { networkPassphrase, address })`, `disconnect`; modules `varial`, `xbull`, `albedo`, `lobstr`, `hana`, `rabet` | `node_modules/@creit.tech/stellar-wallets-kit/esm/sdk/kit.d.ts`, read 2026-12-14 |
 
 ## Contracts we call (testnet)
 
@@ -58,6 +59,10 @@ Testnet resets: Stellar's network docs say no more resets are scheduled for 2026
 - **Arguments that change between simulation and execution break authorization.** The buyer's auth entry pins the exact USDC transfer amount, so anything the contract computes from the ledger clock must not change within a few ledgers (D-012).
 - `stellar contract invoke` can fail with `client error (Connect)` on this network; nothing is submitted, so it is safe to retry.
 - Evenings (after the European close) testnet fiat EUR updates coarsely, and even mainnet held one EUR value for 8 slots on 2026-12-14 (E-008). Fixings belong in trading hours (D-006).
+- **Freighter is now Varial** ("Varial, formerly Freighter", wallets kit 2.8.0 README); the kit exports `VarialModule` and an alias `FreighterModule`.
+- The wallets kit pulls WalletConnect, Ledger, Trezor and viem; it is loaded only on "Lock this ceiling" and only browser-wallet modules are initialised.
+- Friendbot, Horizon testnet and the testnet RPC all send CORS headers for the app's origin (checked 2026-12-14).
+- Albedo (albedo.link) ignores values set programmatically in its forms; automated tests must type into its fields. It confirms in two stages: "Confirm using <account>", then a password with its own "Confirm".
 - `token::TokenClient::transfer` takes the recipient as `impl Into<MuxedAddress>`, so pass an owned `Address`; clippy flags a borrowed one.
 - Share accounting with a virtual offset of 1,000 still let a 1,000 USDC donation cost a later 10 USDC depositor about 5%; an offset of 1,000,000 keeps the loss under 0.01% (vault test `donation_cannot_round_a_later_depositor_to_zero`).
 
