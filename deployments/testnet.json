@@ -115,6 +115,13 @@
       "buy_1": "a966f561e6c6103aca9e1366862146cf1a7847b76cf1979fcf230004eec1d43e",
       "fund_2": "152b00229df19b325b2773dec0ef688ee5d3926720f049948dc01fad38c8294d",
       "buy_2": "739049fd65c978130225900b762a992e5b42ac8b9d8df3cbdf2e0b7925787155"
+    },
+    "production": {
+      "url": "https://weir-omega.vercel.app",
+      "account": "GDBNJMX7XXCSAFCTQQOTIP55ORTVZPED2B56QNRYV4MWK3DTASOE6OXI",
+      "cover": 3,
+      "fund": "4011f427bd5f520ec43cec29eb7036bb91de4c45bd56b39ba0a170da8f378cae",
+      "buy": "1e10fd8257387b5096b8309b25e43ecfbc40c1d53f6e51cfc5ef93546893b856"
     }
   }
 }
