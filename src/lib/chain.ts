@@ -91,6 +91,10 @@ export type Cover = {
 
 export const readVault = () => simulate<VaultState>(CONTRACTS.vault, "state");
 export const readSeriesCount = () => simulate<number>(CONTRACTS.vault, "series_count");
+const addr = (a: string) => nativeToScVal(a, { type: "address" });
+export const readShares = (provider: string) => simulate<bigint>(CONTRACTS.vault, "shares", addr(provider));
+export const readMaxWithdrawShares = (provider: string) => simulate<bigint>(CONTRACTS.vault, "max_withdraw_shares", addr(provider));
+export const readPreviewWithdraw = (shares: bigint) => simulate<bigint>(CONTRACTS.vault, "preview_withdraw", i128(shares));
 /** Simulates a settlement call without signing: resolves when it would succeed, rejects with the contract's reason. */
 export const precheck = (method: "fix" | "void", series: number) => simulate<unknown>(CONTRACTS.vault, method, u32(series));
 export const readSeries = (id: number) => simulate<Series>(CONTRACTS.vault, "series", u32(id));

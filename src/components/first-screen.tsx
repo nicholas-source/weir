@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BuyPanel } from "@/components/buy-panel";
 import { FixingLedger } from "@/components/fixing-ledger";
+import { VaultView } from "@/components/vault-view";
 import { WalletProvider } from "@/components/wallet-context";
 import { CoverNote } from "@/components/cover-note";
 import { Signature } from "@/components/signature";
@@ -124,6 +125,8 @@ export function FirstScreen({ s, variant }: { s: Snapshot; variant: Variant }) {
           </section>
 
           <FixingLedger />
+
+        <VaultView />
 
           <section
             aria-labelledby="note-h"

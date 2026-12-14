@@ -148,3 +148,11 @@ export const voidSeries = (address: string, series: number) =>
 /** Pays a cover's payout, or its refund, to the cover's owner. Anyone may call it. */
 export const claimCover = (address: string, cover: number) =>
   invokeVault(address, "claim", nativeToScVal(cover, { type: "u32" }));
+
+/** Deposits USDC into the vault and mints shares to the depositor. */
+export const depositAssets = (address: string, usdc: number) =>
+  invokeVault(address, "deposit", nativeToScVal(address, { type: "address" }), nativeToScVal(BigInt(Math.round(usdc * UNIT)), { type: "i128" }));
+
+/** Redeems shares for USDC; the vault refuses any part that is locked behind open cover. */
+export const withdrawShares = (address: string, shares: bigint) =>
+  invokeVault(address, "withdraw", nativeToScVal(address, { type: "address" }), nativeToScVal(shares, { type: "i128" }));
