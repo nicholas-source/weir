@@ -32,7 +32,7 @@ Deadline source: the Stellar Hacks: Full Orbit page on DoraHacks ("The DoraHacks
 - [ ] Series and buy: a series stores pair, oracle, guard, strike, ceiling and a slot-aligned expiry, immutable after creation; buying locks N × (C − K) and takes the premium into the vault; a buy that would lock more than the free assets is refused — done when unit tests cover both and the failure paths
 - [ ] Onchain pricing: Black-76 call and put spreads in fixed point, within 0.5% of a floating-point reference on at least 20 cases, inside the Soroban budget — done when the test table passes and the measured CPU is recorded in EVIDENCE
 - [ ] Fix, void and claim per D-003 against the Reflector `price(asset, timestamp)` interface — done when tests cover fixed, late (void), missing record (void) and diverging guard (void), and payouts match N × min(max(S − K, 0), C − K)
-- [ ] Contract gate in CI (fmt, clippy with warnings denied, test, build)
+- [x] Contract gate in CI (fmt, clippy with warnings denied, test, build) — done: CI job `contracts`, green on 17f0762
 - [ ] Deployed to testnet and one real round trip by script: deposit, create a short-expiry series, buy, fix from the real oracle record, claim — done when every transaction hash and its captured JSON are in EVIDENCE
 - [ ] The app server-renders the live vault and the latest records; the signature component is built three ways on the real position and one is chosen by screenshot
 
