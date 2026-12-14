@@ -3,8 +3,8 @@
 _Last verified: 2026-12-14 19:35 UTC at ae88dd0_
 
 **Thesis:** FX protection for stablecoin invoices: fully funded the moment it's sold, paid at a price neither side can move.
-**Milestone:** M1 · Walking skeleton (checkpoint 2026-12-20 18:00 UTC); M0 closed 2026-12-14 · **Deadline:** 2026-12-29 20:00 UTC
-**Next action:** Close M1: run the benchmark against the milestone, then detail M2 (wallet buy, the refusal path on the page, the vault view).
+**Milestone:** M2 · Core claim (checkpoint 2026-12-24 12:50 UTC); M1 closed 2026-12-14 · **Deadline:** 2026-12-29 20:00 UTC
+**Next action:** README as the proof surface (PLAN, M2, item 1). Benchmark at M1 close: top finding is the placeholder README (internal/benchmarks/2026-12-14-dad64c1.md).
 **Blocked on:** nothing
 
 ## Works (verified this session)

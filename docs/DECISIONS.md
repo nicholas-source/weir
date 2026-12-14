@@ -122,3 +122,9 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Decision:** A, because it is the only one that is a weir, so the name, the mechanism and the hero number (sitting on the crest) agree, and it stays legible at 375 px. Taken from C: a faint dollar scale behind the history. Taken from B: a level line across the river at the selected record, so scrubbing visibly moves the water. On phones the scene now follows the number, inside the first screen (top at 327 px of 812).
 **Alternatives:** B: the board dominates and reads as a ruler on phones; its end labels clipped. C: its scale showed the strike cost ($54,040) beside a hero that includes the premium ($54,259), and it is closest to a generic trading chart.
 **Evidence:** Screenshots in the private design folder; the lab route (`/lab/signature/[variant]`, development only, 404 in production) still renders all three.
+
+## D-015 · Not doing after the M1 benchmark · 2026-12-14 · accepted
+
+- **Measurable advantage now:** no honest baseline is sourced yet (a bank FX forward's lead time and credit requirements need a primary source). Revisit at M4 rather than invent one.
+- **Keyboard order on desktop** (the scrubber comes before "Lock this ceiling" because the DOM follows the phone layout): low visibility, and the keyboard reaches both.
+- **Masked comparison and cold judges:** scheduled for the M3 UI pass, after the M2 interface changes.

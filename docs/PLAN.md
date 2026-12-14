@@ -8,8 +8,8 @@ Deadline source: the Stellar Hacks: Full Orbit page on DoraHacks ("The DoraHacks
 | # | Milestone | When | Exit criteria (a stranger could check these) | Due | Status |
 | --- | --- | --- | --- | --- | --- |
 | M0 | Rigged | 10% | D-001 recorded; app deployed to production; build rules and docs in place; design direction locked before any product UI code: three directions rendered on real testnet data and chosen by screenshot, recorded in DECISIONS | 2026-12-16 05:00 UTC | done 2026-12-14 |
-| M1 | Walking skeleton | 40% | On testnet, through the deployed app: the vault takes a USDC deposit, sells one cap with its collateral locked, and a fix reads the oracle record at expiry; the signature component renders that real position, chosen from three variants | 2026-12-20 18:00 UTC | in progress |
-| M2 | Core claim | 65% | The thesis end to end with real data: quote, buy, fix and pay out; and the refusal path: a stale or diverging price is refused onchain, the series is voided, and the premium comes back | 2026-12-24 12:50 UTC | |
+| M1 | Walking skeleton | 40% | On testnet, through the deployed app: the vault takes a USDC deposit, sells one cap with its collateral locked, and a fix reads the oracle record at expiry; the signature component renders that real position, chosen from three variants | 2026-12-20 18:00 UTC | done 2026-12-14 |
+| M2 | Core claim | 65% | The thesis end to end with real data: quote, buy, fix and pay out; and the refusal path: a stale or diverging price is refused onchain, the series is voided, and the premium comes back | 2026-12-24 12:50 UTC | in progress |
 | M3 | UI pass | 75% | Design critique and polish findings fixed; motion pass done; `scripts/ui-audit.mjs` shows no FAIL lines on the deployed app; first screen beats the best reference with names hidden | 2026-12-26 01:10 UTC | |
 | M4 | Proof surface | freeze | README proof section; every public claim has a verified row in the claims table; demo video recorded on the finished UI; benchmark run | 2026-12-27 20:00 UTC | |
 | M5 | Submitted | when preflight passes; deadline − buffer at the latest | Form submitted with the verbatim thesis; preflight passed from a phone on cellular | 2026-12-28 20:00 UTC at the latest | |
@@ -38,7 +38,17 @@ Deadline source: the Stellar Hacks: Full Orbit page on DoraHacks ("The DoraHacks
 
 ### M2 · Core claim
 
-- Detailed at M1 close.
+Benchmark at M1 close (2026-12-14, dad64c1): rubric 1, evidence 1, differentiation 2, integration 3, resilience 2, advantage 0, demo 1, first screen 2, problem 1, completeness 1, onboarding 2. Top finding: the README is still the framework's placeholder.
+
+- [ ] README as the proof surface: thesis, live link, contract IDs, the round trip's transactions with explorer links, how to run the web app, the contracts and the round-trip script, and the limits — done when a clean clone runs from the README alone and every link resolves from a private window
+- [ ] Claims table: C-1 verified or qualified against E-007, and every factual sentence on the first screen has a row — done when no public sentence lacks a `verified` or `qualified` row
+- [ ] The pain on the first screen: one sourced line from the ECB 2025 series, linked — done when it renders above the fold at 375 and 1440 px
+- [ ] The stale state explained where it appears: a stale latest record says a fixing on it would be refused — done when the page shows it on a real stale record
+- [ ] Wallet path: connect a Stellar wallet, get test USDC (Friendbot, trustline, swap; D-007), buy cover on series 1 from the page with the live quote as the premium limit, and see the buyer's own funded cover note — done when a buy from the deployed page confirms on testnet and its note renders from the chain
+- [ ] Settlement from the page: anyone can fix or void an expired series and claim a cover, with the contract's refusal reason shown in words — done when a fix, a void and a claim each confirm from the deployed page
+- [ ] The refusal, onchain and public: a short-expiry series whose fixing is refused by the guard, voided, and the premium refunded, all on testnet, disclosed as a series configured to demonstrate the refusal — done when its transactions are in EVIDENCE and the page links them
+- [ ] Vault view: deposit and withdraw, total, locked and free assets, and share value, read live — done when a deposit and a withdrawal confirm from the deployed page
+- [ ] Run-of-show draft (docs/RUNOFSHOW.md) with a short-expiry series so buy → fix → claim and the refusal fit the demo — done when a timed cold run is recorded
 
 ### M3 · UI pass
 
