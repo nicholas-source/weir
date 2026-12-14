@@ -51,3 +51,4 @@ next-env.d.ts
 
 # Contract build output
 /contracts/target/
+/contracts/**/test_snapshots/
