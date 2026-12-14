@@ -63,8 +63,8 @@ export function SignatureLive({
           className="mt-1 h-11 w-full cursor-pointer accent-[var(--color-foam)]"
         />
       </div>
-      <dl aria-live="polite" className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body">
-        <dt className="font-head text-small leading-7 text-dim">Record</dt>
+      <dl aria-live="polite" className="mt-1 grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1 text-body">
+        <dt className="font-head text-small text-dim">Record</dt>
         <dd className="tabular-nums">
           {stamp(p.t)}
           <span
@@ -83,11 +83,11 @@ export function SignatureLive({
             Weir would refuse it, void the series and refund every premium.
           </dd>
         )}
-        <dt className="font-head text-small leading-7 text-dim">EUR/USD</dt>
+        <dt className="font-head text-small text-dim">EUR/USD</dt>
         <dd className="tabular-nums">{p.price.toFixed(5)}</dd>
-        <dt className="font-head text-small leading-7 text-dim">Invoice</dt>
+        <dt className="font-head text-small text-dim">Invoice</dt>
         <dd className="tabular-nums">{usd0(data.notional * p.price)}</dd>
-        <dt className="font-head text-small leading-7 text-dim">Source</dt>
+        <dt className="font-head text-small text-dim">Source</dt>
         <dd className="font-code text-small text-mist">
           <a
             href={`https://stellar.expert/explorer/testnet/contract/${oracle}`}
