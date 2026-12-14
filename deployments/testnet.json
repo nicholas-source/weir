@@ -123,5 +123,14 @@
       "fund": "4011f427bd5f520ec43cec29eb7036bb91de4c45bd56b39ba0a170da8f378cae",
       "buy": "1e10fd8257387b5096b8309b25e43ecfbc40c1d53f6e51cfc5ef93546893b856"
     }
+  },
+  "refusal": {
+    "series": 2,
+    "cover": 4,
+    "reason": "Frozen (#18)",
+    "create": "d89d91d559ca7038e04cbc600037c944729dd29958bc0d36c36c31d39fadaea3",
+    "buy": "6511cccbe39b7d077cd59512029601aca9ed26be84262cc14d5ecb03bbee5bd1",
+    "void": "d0a2515d7d84d63f61e42b01802767c03c3bf2971c5a207d97afde86dfb8fd90",
+    "refund": "cf4b58d3707d787f1e9e7589784dc4f42c54297c4673819c901add1d0f0d8a5f"
   }
 }

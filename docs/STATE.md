@@ -1,10 +1,10 @@
 # State
 
-_Last verified: 2026-12-14 20:25 UTC at 39a52c8_
+_Last verified: 2026-12-14 21:10 UTC_
 
 **Thesis:** FX protection for stablecoin invoices: fully funded the moment it's sold, paid at a price neither side can move.
 **Milestone:** M2 · Core claim (checkpoint 2026-12-24 12:50 UTC); M1 closed 2026-12-14 · **Deadline:** 2026-12-29 20:00 UTC
-**Next action:** Settlement from the page: fix or void an expired series and claim a cover, with refusal reasons in words (PLAN, M2).
+**Next action:** A successful fix and payout from the page during trading hours (a short series on a live feed), then the LP vault view (PLAN, M2).
 **Blocked on:** nothing
 
 ## Works (verified this session)
@@ -17,6 +17,7 @@ _Last verified: 2026-12-14 20:25 UTC at 39a52c8_
 | Vault contract: shares, locked collateral excluded from withdrawals, invariants over random sequences | `cargo test` in `contracts/` | E-004 |
 | Pricing (136 reference cases, worst 2.7e-11), series validation, buy locks full max payout, refusal paths | `cargo test` in `contracts/` | E-005 |
 | Fix, void and claim: expiry record only, capped payouts, frozen and guard checks, refunds | `cargo test` in `contracts/`: 35 passed; mutation check | E-006 |
+| **The refusal from the deployed page**: series 2 refused as Frozen on a real oracle stall, voided, premium refunded to the owner by a non-owner | `scripts/e2e-ledger-settle.cjs` against production | E-011 |
 | **Wallet buy from the deployed page** (Albedo, fresh account: test USDC, quote, buy, cover note from chain) | `scripts/e2e-wallet-buy.cjs` against production | E-009 |
 | **Testnet round trip**: deposit, series, buy, fix from the real expiry record, claim of $5.9948402 | `scripts/testnet-round-trip.sh`, every tx SUCCESS | E-007 |
 

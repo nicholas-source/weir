@@ -1,0 +1,15 @@
+# Reflector fiat EUR (testnet) for the 13 slots read by series 2's frozen check, ending at its expiry, 2026-12-14 21:05 UTC. Read-only simulation, read 2026-12-14T21:08:50Z.
+20:05 {"price":"107539948402332","timestamp":1797278700}
+20:10 {"price":"107539948402332","timestamp":1797279000}
+20:15 {"price":"107539948402332","timestamp":1797279300}
+20:20 {"price":"107539948402332","timestamp":1797279600}
+20:25 {"price":"107539948402332","timestamp":1797279900}
+20:30 {"price":"107539948402332","timestamp":1797280200}
+20:35 {"price":"107539948402332","timestamp":1797280500}
+20:40 {"price":"107539948402332","timestamp":1797280800}
+20:45 {"price":"107539948402332","timestamp":1797281100}
+20:50 {"price":"107539948402332","timestamp":1797281400}
+20:55 {"price":"107539948402332","timestamp":1797281700}
+21:00 {"price":"107539948402332","timestamp":1797282000}
+21:05 {"price":"107539948402332","timestamp":1797282300}
+fix(2) simulation: Error(Contract, #16) (after the void it returns #16 AlreadySettled; before the void it returned #18 Frozen, logged at 21:06 UTC)
