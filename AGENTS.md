@@ -1,6 +1,6 @@
 # Weir
 
-FX protection for stablecoin invoices: fully funded the moment it's sold, paid at a price neither side can move. A Soroban vault on Stellar testnet sells capped EUR/USD cover, priced and settled onchain from the Reflector oracle. The [README](README.md) explains the product and links every proof.
+FX protection for stablecoin invoices: fully funded the moment it's sold, paid at a price neither side can move. A Soroban vault on Stellar testnet sells capped EUR/USD cover, priced onchain and settled from the Reflector oracle's record for the expiry slot. The [README](README.md) explains the product and links every proof.
 
 ## How to run
 
@@ -54,7 +54,7 @@ docs/           DECISIONS, EVIDENCE, CONTEXT (verified dependency facts), eviden
 ## Conventions
 
 - Amounts are integers end to end: USDC uses 7 decimals onchain, Reflector fiat prices 14. Conversion happens at the UI boundary only.
-- The contract is authoritative for positions, collateral and fixings; the UI reads them back and never computes a payout itself.
+- The contract is authoritative for positions, collateral, fixings and payments. To show what a cover is owed before it is claimed, the UI repeats the contract's arithmetic on the payout per unit the contract stored (`owedUnits` in `src/lib/book.ts`, tested against real claims); the payment itself is made by the contract.
 - No mocks or fake data: every rendered value comes from a contract read, a transaction or an oracle record.
 
 <!-- BEGIN:nextjs-agent-rules -->
