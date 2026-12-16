@@ -7,7 +7,6 @@ import { Signature } from "@/components/signature";
 import type { Variant } from "@/components/signature-live";
 import {
   day,
-  daysBetween,
   eur,
   rate,
   stamp,
@@ -146,10 +145,7 @@ export function FirstScreen({ s, book, variant }: { s: Snapshot; book: Book; var
         <HowItWorks book={book} />
       </main>
 
-      <SiteFooter
-        readAt={Math.floor(Date.parse(s.readAt) / 1000)}
-        extra={<>, re-read every five minutes. Days to fixing: {daysBetween(q.spotAt, ser.expiry)}.</>}
-      />
+      <SiteFooter book={book} />
     </div>
   );
 }

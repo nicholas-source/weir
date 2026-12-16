@@ -197,7 +197,7 @@ export default async function CoverPage({ params }: { params: Promise<{ id: stri
           </section>
         </div>
       </main>
-      <SiteFooter readAt={book.readAt} />
+      <SiteFooter book={book} />
     </div>
   );
 }

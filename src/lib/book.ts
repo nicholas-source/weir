@@ -4,7 +4,7 @@
 // events, as indexed by stellar.expert, with each event's transaction found through Horizon.
 import { xdr, scValToNative } from "@stellar/stellar-sdk";
 import deployment from "../../deployments/testnet.json";
-import { readCover, readSeries, readSeriesCount, readVault, type Cover, type Series } from "./chain";
+import { readCover, readLastPrice, readSeries, readSeriesCount, readVault, type Cover, type Series } from "./chain";
 import { CONTRACTS, ORACLE_DECIMALS, TOKEN_DECIMALS } from "./network";
 
 const PX = 10 ** ORACLE_DECIMALS;
@@ -66,6 +66,8 @@ export type Book = {
   readAt: number;
   ledger: number;
   vault: { total: number; locked: number; free: number };
+  /** The fiat oracle's latest EUR/USD record, or null if it has none. */
+  spot: { price: number; at: number } | null;
   series: SeriesView[];
   covers: CoverView[];
   /** Newest first. Empty when the indexer can't be reached; the rest of the book still stands. */
@@ -206,7 +208,7 @@ async function readEvents(): Promise<BookEvent[]> {
 
 /** The whole book. `withEvents: false` skips the indexer, for a quick refresh after an action. */
 export async function loadBook({ withEvents = true } = {}): Promise<Book> {
-  const [vault, count] = await Promise.all([readVault(), readSeriesCount()]);
+  const [vault, count, last] = await Promise.all([readVault(), readSeriesCount(), readLastPrice(CONTRACTS.fiatOracle, "EUR")]);
   const [series, covers, events] = await Promise.all([
     Promise.all(Array.from({ length: count.value }, (_, i) => readSeries(i).then((r) => r.value))),
     readAllCovers(),
@@ -220,6 +222,7 @@ export async function loadBook({ withEvents = true } = {}): Promise<Book> {
       locked: Number(vault.value.locked) / UNIT,
       free: Number(vault.value.free_assets) / UNIT,
     },
+    spot: last.value ? { price: Number(last.value.price) / PX, at: Number(last.value.timestamp) } : null,
     series: series.map((s, i) => seriesView(i, s)),
     covers: covers.map(({ id, c }) => coverView(id, c, series[c.series])),
     events,

@@ -62,7 +62,7 @@ export default async function VaultPage() {
           </div>
         </section>
       </main>
-      <SiteFooter readAt={book.readAt} />
+      <SiteFooter book={book} />
     </div>
   );
 }

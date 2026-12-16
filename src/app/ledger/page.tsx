@@ -23,7 +23,7 @@ export default async function LedgerPage() {
           <FixingLedger initial={book} />
         </section>
       </main>
-      <SiteFooter readAt={book.readAt} />
+      <SiteFooter book={book} />
     </div>
   );
 }

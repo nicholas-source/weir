@@ -29,6 +29,8 @@ Checked 2026-12-14 against live state (`npm run verify`: all checks passed; the 
 | C-19 | If the feed is frozen or a second source disagrees, the vault won't fix. The series is voided and every premium refunded | First screen, ledger | E-006 (frozen and diverging guard tests), E-011 (real frozen-feed refusal, premium refunded) | verified | 2026-12-16 |
 | C-20 | On Mon 14 Dec, series 2 was refused because the oracle repeated one value for over an hour | First screen, ledger, cover 4 | The vault's `series_voided` event for series 2, reason 18 (E-011; read live from the event history) | verified | 2026-12-16 |
 | C-21 | Whoever opens it sees this cover as the chain records it, every transaction linked | Cover page | The page reads the cover and its series from the vault contract and its transactions from the vault's event history (D-018); every hash links to the explorer | verified | 2026-12-16 |
+| C-22 | Weir runs on Stellar testnet only. The contract is unaudited, and the vault's liquidity is seeded by this project | Footer, every page | Deployment on testnet only (CONTEXT); no audit was commissioned; E-010 (the project's 20,000 USDC deposit) | verified | 2026-12-16 |
+| C-23 | Every figure about the vault, its series and its covers is read from the chain or the oracle, never typed in | Footer, every page | `src/lib/book.ts`, `src/lib/snapshot.ts`, `src/lib/chain.ts`: every such value is a contract simulation, a Reflector read or a vault event; build rule 1 | verified | 2026-12-16 |
 
 ## Proofs
 

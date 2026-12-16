@@ -31,7 +31,7 @@ export default async function CoversPage() {
           </div>
         </section>
       </main>
-      <SiteFooter readAt={book.readAt} />
+      <SiteFooter book={book} />
     </div>
   );
 }

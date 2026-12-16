@@ -119,3 +119,6 @@ export const readQuote = (series: number, notional: bigint) =>
   simulate<Quote>(CONTRACTS.vault, "quote", u32(series), i128(notional));
 export const readPriceAt = (oracle: string, symbol: string, timestamp: number) =>
   simulate<PriceData | undefined>(oracle, "price", otherAsset(symbol), u64(timestamp));
+/** The oracle's latest record for an asset (Reflector `lastprice(asset) -> Option<PriceData>`). */
+export const readLastPrice = (oracle: string, symbol: string) =>
+  simulate<PriceData | undefined>(oracle, "lastprice", otherAsset(symbol));
