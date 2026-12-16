@@ -73,7 +73,7 @@ export type Book = {
   events: BookEvent[];
 };
 
-function seriesView(id: number, s: Series): SeriesView {
+export function seriesView(id: number, s: Series): SeriesView {
   const t = s.terms;
   const g = t.guard[0] === "Reflector" && t.guard[1] ? t.guard[1] : null;
   const status = s.status[0] as SeriesStatus;
@@ -105,7 +105,7 @@ export function owedUnits(status: string, notional: bigint, payoutPerUnit: bigin
   return status === "Void" ? premium : null;
 }
 
-function coverView(id: number, c: Cover, s: Series): CoverView {
+export function coverView(id: number, c: Cover, s: Series): CoverView {
   const units = owedUnits(s.status[0], c.notional, s.payout_per_unit, c.max_payout, c.premium);
   const owed = units == null ? null : Number(units) / UNIT;
   return {

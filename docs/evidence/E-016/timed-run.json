@@ -1,0 +1,55 @@
+{
+  "origin": "https://weir-omega.vercel.app",
+  "beats": [
+    {
+      "name": "cold-open",
+      "at": "0.0",
+      "took": "11.6"
+    },
+    {
+      "name": "your-invoice",
+      "at": "11.7",
+      "took": "4.8"
+    },
+    {
+      "name": "your-ceiling",
+      "at": "16.6",
+      "took": "8.8"
+    },
+    {
+      "name": "when-it-holds",
+      "at": "25.5",
+      "took": "9.2"
+    },
+    {
+      "name": "buy",
+      "at": "34.8",
+      "took": "41.0"
+    },
+    {
+      "name": "note",
+      "at": "75.8",
+      "took": "5.2"
+    },
+    {
+      "name": "fix",
+      "at": "81.1",
+      "took": "14.7"
+    },
+    {
+      "name": "pay",
+      "at": "95.8",
+      "took": "14.8"
+    },
+    {
+      "name": "refusal",
+      "at": "110.6",
+      "took": "18.0"
+    }
+  ],
+  "browserSeconds": 128.673,
+  "buyTx": null,
+  "fixTx": "https://stellar.expert/explorer/testnet/tx/e43019cd3238c7d9d16b5a75e1c5c18ebb8bf64449c9a17dfa58f85cd5f37693",
+  "payTx": "https://stellar.expert/explorer/testnet/tx/e1bc306c83b81c942e70b8701d656c6e01d98d6b1cdf5a946a61ae7a3837244d",
+  "errors": []
+}
