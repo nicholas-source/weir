@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BuyPanel } from "@/components/buy-panel";
+import { BuyShortcut } from "@/components/buy-shortcut";
 import { CoverNote } from "@/components/cover-note";
 import { HowItWorks } from "@/components/how-it-works";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
@@ -56,6 +57,7 @@ export function FirstScreen({ s, book, variant }: { s: Snapshot; book: Book; var
                 </span>
                 {usd0(q.maxCost).replace("$", "")}
               </p>
+              <BuyShortcut />
             </div>
             <div className="lg:[grid-area:sig]">
               <Signature snapshot={s} variant={variant} />
@@ -115,8 +117,8 @@ export function FirstScreen({ s, book, variant }: { s: Snapshot; book: Book; var
               <p className="mt-3 max-w-[36ch] text-mist">
                 The terms are printed from the cover itself, the seal states
                 what the vault paid, and the state changes once: fixed and paid,
-                or void and refunded. This one is real: bought, fixed and paid
-                on testnet.
+                or void and refunded. This one is real: a €10,000 cover from a
+                short test series, bought, fixed and paid on testnet.
               </p>
               <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-1 font-head font-semibold">
                 <li>

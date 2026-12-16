@@ -38,10 +38,17 @@ function load(): Promise<Kit> {
 
 export type Wallet = Pick<ISupportedWallet, "id" | "name" | "icon" | "isAvailable" | "url">;
 
+/** The kit's icons live on its own host and arrive after the list; the six we offer ship with the app. */
+const LOCAL_ICONS = new Set(["varial", "xbull", "albedo", "lobstr", "hana", "rabet"]);
+function localIcon(icon: string): string {
+  const name = icon.match(/wallet-icons\/([a-z]+)\.png$/)?.[1];
+  return name && LOCAL_ICONS.has(name) ? `/wallets/${name}.png` : icon;
+}
+
 export async function listWallets(): Promise<Wallet[]> {
   const k = await load();
   const all = await k.refreshSupportedWallets();
-  return all.map(({ id, name, icon, isAvailable, url }) => ({ id, name, icon, isAvailable, url }));
+  return all.map(({ id, name, icon, isAvailable, url }) => ({ id, name, icon: localIcon(icon), isAvailable, url }));
 }
 
 /** Selects a wallet and asks it for the account's address. */

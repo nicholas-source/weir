@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { eventFor, loadBook, seriesState, type Book, type CoverView, type SeriesView } from "@/lib/book";
+import { eventFor, loadBook, paysWhen, seriesState, type Book, type CoverView, type SeriesView } from "@/lib/book";
 import { precheck } from "@/lib/chain";
 import { explain, voidReason } from "@/lib/errors";
-import { eur, rate, short, stamp, usd2, usd7 } from "@/lib/format";
+import { eur, short, stamp, usd2, usd7 } from "@/lib/format";
 import { TxLink } from "./tx-link";
 import { WalletPicker, useWallet } from "./wallet-context";
 
@@ -165,19 +165,15 @@ export function FixingLedger({ initial }: { initial: Book }) {
                 <li key={s.id} id={`series-${s.id}`} className="scroll-mt-6 rounded-2xl border border-rule p-4 sm:p-5">
                   <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
                     <div>
-                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-head text-label font-semibold tracking-[0.06em] text-dim uppercase">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-head text-label font-medium text-dim">
+                        <span className="font-semibold text-mist">Series {s.id} ·</span>
+                        {!s.isPublic && <span className="rounded-[3px] border border-rule px-1.5 py-0.5">test series</span>}
                         <span>
-                          Series {s.id} · EUR/USD {s.kind} · {s.guard ? `guarded by ${s.guard.symbol} within ${s.guard.bps} bp` : "no second source"}
+                          EUR/USD {s.kind} spread · {s.guard ? `checked against ${s.guard.symbol} within ${s.guard.bps} bp` : "no second source"}
                         </span>
-                        {!s.isPublic && (
-                          <span className="rounded-[3px] border border-rule px-1.5 py-0.5 tracking-[0.04em] text-mist normal-case">
-                            test series
-                          </span>
-                        )}
                       </p>
-                      <p className="mt-1 font-head text-[1.15rem] font-bold tabular-nums">
-                        {rate(s.strike)} → {rate(s.ceiling)} · fixes {stamp(s.expiry)}
-                      </p>
+                      <p className="mt-1.5 font-head text-[1.15rem] font-bold tabular-nums">{paysWhen(s)}</p>
+                      <p className="mt-0.5 font-head text-small font-semibold text-mist tabular-nums">Fixes {stamp(s.expiry)}</p>
                       <p className="mt-1 text-mist">
                         {st === "fixed" && s.fixingPrice != null ? (
                           <>

@@ -60,7 +60,7 @@ Testnet resets: Stellar's network docs say no more resets are scheduled for 2026
 - `stellar contract invoke` can fail with `client error (Connect)` on this network; nothing is submitted, so it is safe to retry.
 - Evenings (after the European close) testnet fiat EUR updates coarsely, and even mainnet held one EUR value for 8 slots on 2026-12-14 (E-008). Fixings belong in trading hours (D-006).
 - **Freighter is now Varial** ("Varial, formerly Freighter", wallets kit 2.8.0 README); the kit exports `VarialModule` and an alias `FreighterModule`.
-- The wallets kit pulls WalletConnect, Ledger, Trezor and viem; it is loaded only on "Lock this ceiling" and only browser-wallet modules are initialised.
+- The wallets kit pulls WalletConnect, Ledger, Trezor and viem; it is loaded only when a visitor opens the buy panel ("Cover this invoice") and only browser-wallet modules are initialised.
 - Friendbot, Horizon testnet and the testnet RPC all send CORS headers for the app's origin (checked 2026-12-14).
 - Albedo (albedo.link) ignores values set programmatically in its forms; automated tests must type into its fields. It confirms in two stages: "Confirm using <account>", then a password with its own "Confirm".
 - `token::TokenClient::transfer` takes the recipient as `impl Into<MuxedAddress>`, so pass an owned `Address`; clippy flags a borrowed one.

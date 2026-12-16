@@ -57,12 +57,9 @@ export function HowItWorks({ book }: { book: Book }) {
         How a cover holds
       </h2>
       <ol className="mt-[clamp(1.25rem,3vw,2rem)] grid gap-x-[clamp(1.5rem,3vw,2.5rem)] gap-y-7 lg:grid-cols-3">
-        {steps.map((st, i) => (
+        {steps.map((st) => (
           <li key={st.title} className="flex flex-col border-t-2 border-crest/70 pt-4">
-            <p className="font-head text-label font-bold tracking-[0.08em] text-crest uppercase">
-              {i + 1} of 3
-            </p>
-            <h3 className="mt-1.5 font-head text-ask font-semibold text-foam">{st.title}</h3>
+            <h3 className="font-head text-ask font-semibold text-foam">{st.title}</h3>
             <p className="mt-2 max-w-[46ch] text-mist">{st.body}</p>
             <Link href={st.href} className="mt-auto inline-flex min-h-11 items-center pt-3 font-head font-semibold text-foam underline underline-offset-4">
               {st.cta}

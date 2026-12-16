@@ -53,7 +53,7 @@ export function SettleCover({ cover, refund, owed }: { cover: number; refund: bo
       </button>
       {want && !address && (
         <div className="mt-4 rounded-2xl border border-rule bg-river-raised p-4">
-          <WalletPicker label="Connect a testnet wallet to send it" />
+          <WalletPicker label="Connect a testnet wallet to send it" level={3} />
         </div>
       )}
       <div aria-live="polite" className="mt-2 min-h-6 text-small">

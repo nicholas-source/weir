@@ -57,7 +57,7 @@ export type BookEvent = {
   who?: string;
   /** For a void: the contract error code that refused the fixing. */
   reason?: number;
-  /** For a claim: the amount paid, and whether it was a refund. */
+  /** For a claim: the amount paid, and whether it was a refund. For a deposit or withdrawal: the USDC moved. */
   amount?: number;
   refund?: boolean;
 };
@@ -187,11 +187,14 @@ async function readEvents(): Promise<BookEvent[]> {
         ev.refund = Boolean(body.refund);
       }
       if (kind === "voided") ev.reason = Number(body.reason);
-      if (kind === "deposit" || kind === "withdraw") ev.who = e.topics[1];
+      if (kind === "deposit" || kind === "withdraw") {
+        ev.who = e.topics[1];
+        if (body.assets != null) ev.amount = Number(body.assets as bigint) / UNIT;
+      }
       return ev;
     });
-  // Settlement transactions are what the pages link; look those up, a few at a time.
-  const wanted = events.filter((e) => e.kind !== "deposit" && e.kind !== "withdraw");
+  // Every event's transaction is linked from the pages; look them up a few at a time.
+  const wanted = events;
   for (let i = 0; i < wanted.length; i += 6) {
     await Promise.all(
       wanted.slice(i, i + 6).map(async (e) => {
@@ -240,3 +243,10 @@ export function seriesState(s: SeriesView, now: number): "selling" | "closed" | 
 
 export const eventFor = (b: Book, kind: BookEvent["kind"], key: { series?: number; cover?: number }) =>
   b.events.find((e) => e.kind === kind && (key.series == null || e.series === key.series) && (key.cover == null || e.cover === key.cover));
+
+/** A series' protection in plain words: when it pays, and up to where. */
+export function paysWhen(s: Pick<SeriesView, "kind" | "strike" | "ceiling">, digits = 4): string {
+  const k = s.strike.toFixed(digits);
+  const c = s.ceiling.toFixed(digits);
+  return s.kind === "call" ? `Pays if EUR/USD fixes above ${k}, up to ${c}` : `Pays if EUR/USD fixes below ${k}, down to ${c}`;
+}

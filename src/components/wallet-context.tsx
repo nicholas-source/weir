@@ -11,8 +11,13 @@ type WalletState = {
   error: string | null;
   loadWallets: () => Promise<void>;
   choose: (w: Wallet) => Promise<string | null>;
+  /** Forget the connected account here, so another wallet can be chosen. */
+  disconnect: () => void;
   setError: (e: string | null) => void;
 };
+
+/** The last account connected on this device: a public address only, never a key. */
+export const LAST_ADDRESS_KEY = "weir:last-address";
 
 const Ctx = createContext<WalletState | null>(null);
 
@@ -40,6 +45,11 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       const { connect } = await import("@/lib/wallet");
       const addr = await connect(w.id);
       setAddress(addr);
+      try {
+        localStorage.setItem(LAST_ADDRESS_KEY, addr);
+      } catch {
+        // Storage can be unavailable (private mode); remembering is only a convenience.
+      }
       return addr;
     } catch (e) {
       setError(explain(e instanceof Error ? e.message : String(e)));
@@ -49,7 +59,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  return <Ctx.Provider value={{ address, wallets, busy, error, loadWallets, choose, setError }}>{children}</Ctx.Provider>;
+  const disconnect = useCallback(() => {
+    setAddress(null);
+    setError(null);
+  }, []);
+
+  return <Ctx.Provider value={{ address, wallets, busy, error, loadWallets, choose, disconnect, setError }}>{children}</Ctx.Provider>;
 }
 
 export function useWallet(): WalletState {
@@ -59,11 +74,12 @@ export function useWallet(): WalletState {
 }
 
 /** The wallet list, in our own style: available wallets connect; missing ones link to install. */
-export function WalletPicker({ label = "Connect a testnet wallet" }: { label?: string }) {
+export function WalletPicker({ label = "Connect a testnet wallet", level = 2 }: { label?: string; level?: 2 | 3 }) {
   const { wallets, busy, choose } = useWallet();
+  const Heading = level === 2 ? "h2" : "h3";
   return (
     <>
-      <h3 className="font-head text-ask font-semibold">{label}</h3>
+      <Heading className="font-head text-ask font-semibold">{label}</Heading>
       {!wallets && <p className="mt-3 text-small text-mist">Loading wallets…</p>}
       {wallets && (
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">

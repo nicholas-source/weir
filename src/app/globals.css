@@ -70,6 +70,29 @@
     line-height: var(--text-body--line-height);
   }
 
+  /* Headings break evenly; prose never strands one word on its last line. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: oklch(0.6 0.09 185 / 0.45);
+    color: var(--color-foam);
+  }
+
+  input,
+  textarea {
+    caret-color: var(--color-crest);
+  }
+
   /* Inputs at 16 px, or iOS zooms the page on focus. */
   input,
   select,

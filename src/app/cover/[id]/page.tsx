@@ -163,7 +163,7 @@ export default async function CoverPage({ params }: { params: Promise<{ id: stri
                   <span
                     aria-hidden="true"
                     className={`mt-0.5 grid size-[1.65rem] place-items-center rounded-full border font-head text-label font-bold ${
-                      step.done ? "border-water bg-water text-river" : "border-rule text-dim"
+                      step.done ? "border-water bg-water text-[oklch(0.17_0.03_200)]" : "border-rule text-dim"
                     }`}
                   >
                     {i + 1}

@@ -16,6 +16,9 @@ const PX = 1e14;
 type Quote = { premium: number; maxPayout: number; spot: number };
 type Step = "closed" | "wallets" | "ready";
 
+/** Dispatched on window to open the buy panel from elsewhere on the page. */
+export const BUY_EVENT = "weir:buy";
+
 /** Buying cover from a browser wallet: connect, get test USDC if needed, quote, buy, and see the
  *  cover note read back from the chain. Every step is a real testnet transaction or read. */
 export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { series: number; strike: number; defaultNotional: number; freeAssets: number }) {
@@ -36,6 +39,19 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
     setError(null);
     await wallet.loadWallets();
   };
+
+  // The phone shortcut under the headline number asks for the panel with this event.
+  const { loadWallets } = wallet;
+  useEffect(() => {
+    const onAsk = () => {
+      setOpen(true);
+      setError(null);
+      loadWallets();
+      document.getElementById("buy")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    };
+    window.addEventListener(BUY_EVENT, onAsk);
+    return () => window.removeEventListener(BUY_EVENT, onAsk);
+  }, [loadWallets]);
 
   const refreshBalances = useCallback(async (addr: string) => {
     const { balances } = await import("@/lib/tx");
@@ -146,7 +162,7 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
   }
 
   return (
-    <div className="mt-6">
+    <div id="buy" className="mt-6 scroll-mt-4">
       {step === "closed" && (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <button
@@ -154,32 +170,55 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
             onClick={openPanel}
             className="min-h-[52px] rounded-xl bg-crest px-6 font-head text-[1.08rem] font-bold text-[oklch(0.2_0.04_35)] transition-transform active:scale-[0.98] max-sm:w-full"
           >
-            Lock this ceiling
+            Cover this invoice
           </button>
           <span className="font-head text-small text-mist">With a Stellar wallet on testnet. Test USDC is one click inside.</span>
         </div>
       )}
 
       {step !== "closed" && (
-        <section aria-label="Buy cover" className="rounded-2xl border border-rule bg-river-raised p-4 sm:p-5">
+        <section aria-label="Buy cover" className="relative rounded-2xl border border-rule bg-river-raised p-4 sm:p-5">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              setError(null);
+            }}
+            disabled={busy !== null}
+            className="absolute top-2 right-2 min-h-11 rounded-lg px-3 font-head text-small font-semibold text-mist hover:text-foam disabled:opacity-50"
+          >
+            Cancel
+          </button>
           {step === "wallets" && (
             <>
               <WalletPicker />
               <details className="mt-4 text-small text-mist">
                 <summary className="min-h-11 cursor-pointer py-2 font-head font-semibold">No wallet? Buy from a terminal instead</summary>
-                <BuyCommand vault={CONTRACTS.vault} series={series} notional={notional} maxPremium={quote?.premium ?? 0} inline />
+                <BuyCommand vault={CONTRACTS.vault} series={series} notional={notional} maxPremium={quote?.premium ?? 0} />
               </details>
             </>
           )}
 
           {step === "ready" && address && (
             <>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-head text-ask font-semibold">Cover this invoice</h2>
-                <span className="font-code text-small text-mist">
+              <h2 className="pr-20 font-head text-ask font-semibold">Cover this invoice</h2>
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 text-small text-mist">
+                <span className="font-code">
                   {short(address)} · {bal ? `${bal.xlm.toFixed(0)} XLM, ${bal.usdc === null ? "no USDC trustline" : `${bal.usdc.toFixed(2)} USDC`}` : "…"}
                 </span>
-              </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    wallet.disconnect();
+                    setBal(null);
+                    setQuote(null);
+                  }}
+                  disabled={busy !== null}
+                  className="min-h-11 font-head font-semibold text-foam underline underline-offset-4 disabled:opacity-50"
+                >
+                  Switch wallet
+                </button>
+              </p>
               <label htmlFor="notional" className="mt-4 block font-head text-label font-semibold text-dim">
                 Invoice amount (EUR)
               </label>

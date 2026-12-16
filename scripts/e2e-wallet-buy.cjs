@@ -66,7 +66,7 @@ async function approve(context, trigger, label) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(URL, { waitUntil: "networkidle", timeout: 90000 });
-  await page.click("text=Lock this ceiling");
+  await page.click('button:has-text("Cover this invoice"):visible');
   await page.waitForSelector('section[aria-label="Buy cover"] li', { timeout: 30000 });
   await approve(context, () => page.click('section[aria-label="Buy cover"] button:has-text("Albedo")'), "connect");
   await page.waitForSelector('h2:has-text("Cover this invoice")', { timeout: 60000 });

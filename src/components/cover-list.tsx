@@ -1,6 +1,6 @@
 import Link from "next/link";
-import type { CoverView, SeriesView } from "@/lib/book";
-import { eur, rate, short, stamp, usd2, usd2down } from "@/lib/format";
+import { paysWhen, type CoverView, type SeriesView } from "@/lib/book";
+import { eur, short, stamp, usd2, usd2down } from "@/lib/format";
 
 /** Where a cover stands, in one phrase: what the vault holds for it, owes it, or paid it. */
 export function coverState(c: CoverView, s: SeriesView): string {
@@ -23,10 +23,13 @@ export function CoverList({ covers, series, showOwner = true }: { covers: CoverV
             >
               <span>
                 <span className="font-head font-bold text-foam tabular-nums">
-                  Cover {c.id} · {eur(c.notional)} from {rate(s.strike)} to {rate(s.ceiling)}
+                  Cover {c.id} · {eur(c.notional)}
+                </span>
+                <span className="block text-small text-mist tabular-nums">
+                  {paysWhen(s)}
                 </span>
                 <span className="block text-small text-dim">
-                  fixes {stamp(s.expiry)}
+                  Fixes {stamp(s.expiry)}
                   {showOwner && (
                     <>
                       {" "}

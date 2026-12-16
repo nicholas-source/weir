@@ -2,11 +2,11 @@
 
 import { StrKey } from "@stellar/stellar-sdk";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Book } from "@/lib/book";
 import { short } from "@/lib/format";
 import { CoverList } from "./cover-list";
-import { WalletPicker, useWallet } from "./wallet-context";
+import { LAST_ADDRESS_KEY, WalletPicker, useWallet } from "./wallet-context";
 
 /** Finds the covers an account owns: the connected wallet's, or any address pasted in. */
 export function CoverFinder({ book }: { book: Book }) {
@@ -15,6 +15,23 @@ export function CoverFinder({ book }: { book: Book }) {
   const [looked, setLooked] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [want, setWant] = useState(false);
+  // The last account connected on this device, so a returning buyer needn't reconnect to look.
+  const [remembered, setRemembered] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    Promise.resolve()
+      .then(() => {
+        try {
+          return localStorage.getItem(LAST_ADDRESS_KEY);
+        } catch {
+          return null;
+        }
+      })
+      .then((a) => live && a && StrKey.isValidEd25519PublicKey(a) && setRemembered(a));
+    return () => {
+      live = false;
+    };
+  }, []);
   const owner = looked ?? address;
   const mine = owner ? book.covers.filter((c) => c.owner === owner).reverse() : [];
 
@@ -45,19 +62,30 @@ export function CoverFinder({ book }: { book: Book }) {
             </p>
           ) : want ? (
             <div className="mt-3">
-              <WalletPicker label="Choose a testnet wallet" />
+              <WalletPicker label="Choose a testnet wallet" level={3} />
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={async () => {
-                setWant(true);
-                await loadWallets();
-              }}
-              className="mt-3 min-h-12 rounded-xl border border-foam px-5 font-head font-bold text-foam"
-            >
-              Connect a wallet
-            </button>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={async () => {
+                  setWant(true);
+                  await loadWallets();
+                }}
+                className="min-h-12 rounded-xl border border-foam px-5 font-head font-bold text-foam"
+              >
+                Connect a wallet
+              </button>
+              {remembered && !looked && (
+                <button
+                  type="button"
+                  onClick={() => setLooked(remembered)}
+                  className="min-h-12 rounded-xl px-2 font-head text-small font-semibold text-mist underline underline-offset-4 hover:text-foam"
+                >
+                  Or show <span className="font-code">{short(remembered)}</span>, last used here
+                </button>
+              )}
+            </div>
           )}
         </div>
         <form onSubmit={look} noValidate>
@@ -74,7 +102,7 @@ export function CoverFinder({ book }: { book: Book }) {
               spellCheck={false}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "owner-error" : undefined}
-              className="min-h-12 min-w-0 flex-1 rounded-lg border border-rule bg-river px-3 font-code text-small text-foam"
+              className="min-h-12 min-w-0 flex-1 rounded-lg border border-rule bg-river px-3 font-code text-small text-foam placeholder:text-mist"
             />
             <button type="submit" className="min-h-12 rounded-xl bg-crest px-5 font-head font-bold text-[oklch(0.2_0.04_35)]">
               Find covers

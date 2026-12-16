@@ -17,8 +17,9 @@ export default async function LedgerPage() {
       <main>
         <section aria-labelledby="ledger-h" className="pb-[clamp(2rem,4vw,3rem)]">
           <PageHead id="ledger-h" title="The fixing ledger">
-            Every series the vault has sold. At expiry, anyone can fix a series from the oracle&rsquo;s record for that slot, or void it
-            when the vault refuses the record, and then pay its covers. The vault decides; this page only asks.
+            Every series the vault has sold. A series protects invoices due at one time, and each card says when it pays. At that
+            time anyone can fix it from the oracle&rsquo;s published record, or void it if the vault
+            refuses the record, and then pay its covers. The vault decides; this page only asks.
           </PageHead>
           <FixingLedger initial={book} />
         </section>

@@ -29,9 +29,8 @@ export function SiteHeader({ ledger }: { ledger: number }) {
       <Lockup />
       <span className="flex items-center gap-2 rounded-full border border-rule px-3 py-1.5 font-head text-label font-medium whitespace-nowrap text-mist sm:order-last">
         <span aria-hidden="true" className="size-[0.45rem] rounded-full bg-water" />
-        <span className="max-sm:hidden">Stellar testnet · </span>
-        <span className="sm:hidden">testnet · </span>
-        ledger {ledger.toLocaleString("en-US")}
+        <span className="max-sm:hidden">Stellar testnet · ledger {ledger.toLocaleString("en-US")}</span>
+        <span className="sm:hidden">testnet</span>
       </span>
       <div className="max-sm:order-last max-sm:w-full sm:mr-auto">
         <SiteNav />
@@ -174,7 +173,7 @@ export function SiteFooter({ book }: { book: Book }) {
         </dl>
       </section>
 
-      <p className="mt-5 max-w-[80ch] text-dim">
+      <p className="mt-5 max-w-[54ch] text-dim">
         {site.name} runs on Stellar testnet only. The contract is unaudited, and the vault&rsquo;s liquidity is seeded by this project.
         Every figure about the vault, its series and its covers is read from the chain or the oracle, never typed in.
       </p>
