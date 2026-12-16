@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BuyPanel } from "@/components/buy-panel";
 import { BuyShortcut } from "@/components/buy-shortcut";
-import { CostNumber, CostSentence, InvoiceHint, InvoiceLine } from "@/components/hero-live";
+import { CeilingChoice, CostCondition, CostNumber, CostSentence, InvoiceHint, InvoiceLine, TermsList } from "@/components/hero-live";
 import { QuoteProvider } from "@/components/quote-context";
 import { CoverNote } from "@/components/cover-note";
 import { HowItWorks } from "@/components/how-it-works";
@@ -10,8 +10,6 @@ import { Signature } from "@/components/signature";
 import type { Variant } from "@/components/signature-live";
 import {
   day,
-  rate,
-  stamp,
   usd2,
 } from "@/lib/format";
 import type { Book } from "@/lib/book";
@@ -28,11 +26,9 @@ export function FirstScreen({ s, book, variant }: { s: Snapshot; book: Book; var
           {/* On phones the scene follows the number, inside the first screen; on wide screens it
             sits beside the whole left column. */}
           <QuoteProvider
-            series={ser.id}
-            strike={ser.strike}
-            ceiling={ser.ceiling}
+            options={s.options}
             freeAssets={s.vault.free}
-            initial={{ notional: q.notional, premium: q.premium, maxPayout: q.maxPayout, spot: q.spot, spotAt: q.spotAt }}
+            initial={{ series: ser.id, notional: q.notional, premium: q.premium, maxPayout: q.maxPayout, spot: q.spot, spotAt: q.spotAt }}
           >
           <section className="grid gap-[clamp(1.5rem,3.5vw,3rem)] pt-[clamp(1.5rem,4vw,3.25rem)] pb-[clamp(2rem,4vw,3.5rem)] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:grid-rows-[auto_1fr] lg:gap-y-0 lg:[grid-template-areas:'lead_sig'_'rest_sig']">
             <div className="lg:[grid-area:lead]">
@@ -56,7 +52,9 @@ export function FirstScreen({ s, book, variant }: { s: Snapshot; book: Book; var
               </p>
               <InvoiceLine due={day(ser.expiry)} />
               <CostNumber />
+              <CostCondition />
               <InvoiceHint />
+              <CeilingChoice />
               <BuyShortcut />
             </div>
             <div className="lg:[grid-area:sig]">
@@ -64,26 +62,7 @@ export function FirstScreen({ s, book, variant }: { s: Snapshot; book: Book; var
             </div>
             <div className="lg:[grid-area:rest]">
               <CostSentence />
-              <dl className="mt-5 grid grid-cols-2 border-t border-rule">
-                {[
-                  ["Protection starts", rate(ser.strike)],
-                  ["Protection ends", rate(ser.ceiling)],
-                  ["Fixed from the oracle at", stamp(ser.expiry)],
-                  ["Rate now", rate(q.spot, 5)],
-                ].map(([k, v], i) => (
-                  <div
-                    key={k}
-                    className={`border-b border-rule py-3 ${i % 2 === 0 ? "pr-4" : ""}`}
-                  >
-                    <dt className="font-head text-label font-medium tracking-[0.02em] text-dim">
-                      {k}
-                    </dt>
-                    <dd className="font-head text-[1.1rem] font-bold tabular-nums">
-                      {v}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              <TermsList />
               <BuyPanel
                 series={ser.id}
                 strike={ser.strike}

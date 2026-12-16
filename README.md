@@ -65,7 +65,7 @@ npm run verify      # reads the vault, the paid cover and the live series from t
 | Fix, void, claim | [`contracts/vault/src/cover.rs`](contracts/vault/src/cover.rs) | Payout = notional × min(max(fixing − strike, 0), ceiling − strike), from the expiry record only; refusals void the series and refund premiums |
 | The site | [`src/`](src) | Four places: **Buy cover** (any invoice amount, quoted by the vault's own `quote`), **Your covers** (find covers by wallet or address; every cover has its own page), **Ledger** (every series, its fixing or the reason it was refused, every payment), **Vault** (what is held, what is locked behind which series, every deposit and withdrawal). Pages are server-rendered from contract reads and the vault's own events, so they read without JavaScript |
 
-The public series quoted on the first screen fixes on Fri 15 Jan 2027 at 14:00 UTC: strike 1.0808, ceiling 1.1008, volatility 6% (set by the vault from the 5.45% 90-day realised volatility of the ECB rate). Why each choice was made is in [`docs/DECISIONS.md`](docs/DECISIONS.md); verified facts about every dependency, with the traps found, are in [`docs/CONTEXT.md`](docs/CONTEXT.md).
+Two public series fix on Fri 15 Jan 2027 at 14:00 UTC from the same strike, 1.0808, at 6% volatility: one with its ceiling at 1.18 (about a 10% rise; for €50,000 a $200.28 premium and up to $4,960 paid) and one at 1.1008 (about 2%; $173.37 and up to $1,000). The first screen lets the visitor choose. The volatility is the vault's setting, taken from the 5.45% 90-day realised volatility of the ECB rate. Why each choice was made is in [`docs/DECISIONS.md`](docs/DECISIONS.md); verified facts about every dependency, with the traps found, are in [`docs/CONTEXT.md`](docs/CONTEXT.md).
 
 ## Run it
 
@@ -95,7 +95,7 @@ Buy from the page with a Stellar wallet on testnet (Varial, xBull, Albedo, LOBST
 
 ## Limits
 
-- **Testnet only, and not audited.** The vault's liquidity (21,000 USDC) is seeded by this project ([E-010](docs/EVIDENCE.md)).
+- **Testnet only, and not audited.** The vault's liquidity (41,000 USDC) is seeded by this project ([E-010, E-015](docs/EVIDENCE.md)).
 - **Testnet can be reset.** None is scheduled: Stellar's [network docs](https://developers.stellar.org/docs/networks) (read 2026-12-16) list no more resets in 2026 and none announced for 2027, with at least two weeks' notice. Every transaction cited here is captured in [`docs/evidence/`](docs/evidence) so the proof outlives a reset.
 - **Testnet price feeds are imperfect.** Reflector's testnet fiat EUR held one value overnight and updates coarsely in the evening ([E-002](docs/evidence/E-002-reflector-fx-feed-2026-12-14.txt), [E-008](docs/evidence/E-008-eur-evening-testnet-vs-mainnet.txt)); Weir refuses to fix on such a record, which is why fixings are set in trading hours.
 - **The guard limit is provisional.** The public series checks EURC within 30 bp, set from a handful of readings. On 2026-12-16 EURC sat 30.1 bp below fiat EUR at a fixing, so the short test series that proved the payout used 50 bp, labelled on the ledger ([D-017](docs/DECISIONS.md)). A Chainlink guard is not built.

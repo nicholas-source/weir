@@ -3,9 +3,8 @@
 // action). Series and covers are contract reads; the settlement history is the vault's own
 // events, as indexed by stellar.expert, with each event's transaction found through Horizon.
 import { xdr, scValToNative } from "@stellar/stellar-sdk";
-import deployment from "../../deployments/testnet.json";
 import { readCover, readLastPrice, readSeries, readSeriesCount, readVault, type Cover, type Series } from "./chain";
-import { CONTRACTS, ORACLE_DECIMALS, TOKEN_DECIMALS } from "./network";
+import { CONTRACTS, ORACLE_DECIMALS, PUBLIC_SERIES, TOKEN_DECIMALS } from "./network";
 
 const PX = 10 ** ORACLE_DECIMALS;
 const UNIT = 10 ** TOKEN_DECIMALS;
@@ -32,7 +31,7 @@ export type SeriesView = {
   locked: number;
   status: SeriesStatus;
   fixingPrice: number | null;
-  /** The one series offered to buyers; every other series was created to exercise settlement. */
+  /** A series offered to buyers; every other series was created to exercise settlement. */
   isPublic: boolean;
 };
 
@@ -92,7 +91,7 @@ function seriesView(id: number, s: Series): SeriesView {
     locked: Number(s.locked) / UNIT,
     status,
     fixingPrice: status === "Fixed" ? Number(s.fixing_price) / PX : null,
-    isPublic: id === deployment.public_series.id,
+    isPublic: (PUBLIC_SERIES as readonly number[]).includes(id),
   };
 }
 

@@ -35,7 +35,15 @@ export function SignatureLive({
   const live = useQuote();
   if (live) {
     const lq = live.quote;
-    data = { ...data, notional: lq.notional, premium: lq.premium, maxPayout: lq.maxPayout, maxCost: lq.notional * data.strike + lq.premium };
+    data = {
+      ...data,
+      notional: lq.notional,
+      strike: live.strike,
+      ceiling: live.ceiling,
+      premium: lq.premium,
+      maxPayout: lq.maxPayout,
+      maxCost: lq.notional * live.strike + lq.premium,
+    };
   }
   const last = data.history.length - 1;
   const [index, setIndex] = useState(last);
@@ -70,7 +78,7 @@ export function SignatureLive({
           step={1}
           value={index}
           onChange={(e) => setIndex(Number(e.target.value))}
-          aria-valuetext={`${hm(p.t)} UTC, ${p.price.toFixed(5)}${p.stale ? ", stale" : ""}`}
+          aria-valuetext={`${hm(p.t)} UTC, ${p.price.toFixed(5)}${p.stale ? ", feed paused" : ""}`}
           className="mt-1 h-11 w-full cursor-pointer accent-[var(--color-foam)]"
         />
       </div>
@@ -85,7 +93,7 @@ export function SignatureLive({
                 : "bg-[oklch(0.4_0.06_185)] text-foam"
             }`}
           >
-            {p.stale ? "stale" : "live"}
+            {p.stale ? "paused" : "live"}
           </span>
         </dd>
         {p.stale && (

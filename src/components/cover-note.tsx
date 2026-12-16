@@ -56,7 +56,6 @@ function Seal({ amount, label, word }: { amount: string; label: string; word: st
   );
 }
 
-const STATES = ["Funded", "Fixed", "Paid", "Void · refunded"] as const;
 
 /** What the seal states, by the cover's state: the money locked, owed, paid or refunded. */
 function sealFor(r: NoteData, state: string) {
@@ -82,8 +81,23 @@ export type NoteData = {
   payout: number | null;
 };
 
-/** A cover from the vault, printed from its own terms. Pure: renders on the server or in the browser. */
-/** `minted` plays the note's arrival once: used only where a buy has just confirmed. */
+/** An exact amount, printed the way a cheque prints fine detail: dollars and cents at full weight,
+ *  then the remaining stroops (USDC has seven decimals) small and light. Never rounded. */
+function Exact({ v }: { v: number }) {
+  const [whole, frac] = v.toFixed(7).split(".");
+  return (
+    <span className="tabular-nums">
+      <span className="sr-only">{`${v.toFixed(7)} dollars`}</span>
+      <span aria-hidden="true">
+        {`$${Number(whole).toLocaleString("en-US")}.${frac.slice(0, 2)}`}
+        <span className="text-[0.72em] font-normal text-ink-soft">{frac.slice(2)}</span>
+      </span>
+    </span>
+  );
+}
+
+/** A cover from the vault, printed from its own terms. Pure: renders on the server or in the browser.
+ *  `minted` plays the note's arrival once: used only where a buy has just confirmed. */
 export function CoverNoteView({ r, footer, level = 3, minted = false }: { r: NoteData; footer?: React.ReactNode; level?: 2 | 3; minted?: boolean }) {
   const Title = level === 2 ? "h2" : "h3";
   const seed = coverKey(r.vault, r.cover, r.series, r.strike, r.ceiling, r.expiry, r.notional);
@@ -113,13 +127,15 @@ export function CoverNoteView({ r, footer, level = 3, minted = false }: { r: Not
       </Title>
       <div className="mt-4 grid items-end gap-5 sm:grid-cols-[minmax(0,1fr)_auto]">
         <dl className="grid grid-cols-[minmax(7.5rem,auto)_1fr] tabular-nums">
-          {[
-            [r.status === "Fixed" ? "Fixed at" : r.status === "Void" ? "Fixing slot" : "Fixes at", stamp(r.expiry)],
-            ["Fixing", r.fixingPrice != null ? r.fixingPrice.toFixed(8) : r.status === "Void" ? "refused" : "—"],
-            ["Premium paid", usd7(r.premium)],
-            ["Most it pays", usd2(r.maxPayout)],
-            [r.status === "Void" ? "Refunded" : "Paid out", r.payout != null && r.claimed ? usd7(r.payout) : "—"],
-          ].map(([k, v]) => (
+          {(
+            [
+              [r.status === "Fixed" ? "Fixed at" : r.status === "Void" ? "Fixing slot" : "Fixes at", stamp(r.expiry)],
+              ["Fixing", r.fixingPrice != null ? r.fixingPrice.toFixed(8) : r.status === "Void" ? "refused" : "—"],
+              ["Premium paid", <Exact key="premium" v={r.premium} />],
+              ["Most it pays", usd2(r.maxPayout)],
+              [r.status === "Void" ? "Refunded" : "Paid out", r.payout != null && r.claimed ? <Exact key="out" v={r.payout} /> : "—"],
+            ] as [string, React.ReactNode][]
+          ).map(([k, v]) => (
             <div key={k} className="contents">
               <dt className="border-b border-[oklch(0.86_0.02_85)] py-2 text-ink-soft">{k}</dt>
               <dd className="border-b border-[oklch(0.86_0.02_85)] py-2 text-right font-semibold">{v}</dd>
@@ -128,19 +144,20 @@ export function CoverNoteView({ r, footer, level = 3, minted = false }: { r: Not
         </dl>
         <Seal {...sealFor(r, state)} />
       </div>
-      <div className="mt-4 flex flex-wrap gap-2" aria-label="Cover state">
-        {STATES.map((st) => (
-          <span
-            key={st}
-            aria-current={st === state ? "true" : undefined}
-            className={`rounded-[3px] border px-2.5 py-1 font-head text-label font-semibold ${
-              st === state ? "border-seal bg-seal text-paper" : "border-[oklch(0.76_0.02_200)] text-ink-soft"
-            }`}
-          >
-            {st}
-          </span>
-        ))}
-      </div>
+      {/* The note's life as a printed line, not buttons: the path a cover takes, with where it stands now. */}
+      <ol aria-label="Cover state" className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 font-head text-label font-semibold tracking-[0.04em] uppercase">
+        {(state === "Void · refunded" ? ["Funded", "Void · refunded"] : ["Funded", "Fixed", "Paid"]).map((st, i, all) => {
+          const reached = all.indexOf(state) >= i;
+          return (
+            <li key={st} aria-current={st === state ? "step" : undefined} className="flex items-center gap-2">
+              <span className={st === state ? "text-seal underline decoration-2 underline-offset-4" : reached ? "text-ink-soft" : "text-ink-soft/50"}>
+                {st}
+              </span>
+              {i < all.length - 1 && <span aria-hidden="true" className="text-ink-soft/50">→</span>}
+            </li>
+          );
+        })}
+      </ol>
       <p className="mt-4 text-small text-ink-soft">
         Cover {r.cover} on series {r.series} of vault{" "}
         <a className="font-code underline underline-offset-4" href={`https://stellar.expert/explorer/testnet/contract/${r.vault}`}>

@@ -146,5 +146,17 @@
     "fix": "f8af4cbef5f0e02e64639a45c5e59520898d973db703dbfb33ee32bd078362fa",
     "pay": "6011b906c7a974e223c6c21cbe2dd20fb38f144a0c36389f4892f9561a1e56f3",
     "note": "EUR call 1.0727-1.0777, fixing 2026-12-16 11:25 UTC, sigma 6%, guard EURC 50 bp (test setting)"
+  },
+  "public_series_wide": {
+    "id": 4,
+    "tx": "e2ae8c06fb502f24ae27d0c7501ac2ea58848003f3f0eb6ccb34e06675110923",
+    "note": "EUR call, strike 1.0808, ceiling 1.18, fixing 2027-01-15 14:00 UTC, sigma 6%, guard EURC 30 bp"
+  },
+  "lp_topup_2": {
+    "lp": "GBAX5G6T5W5RWI6IQNCGLGXJI6ICSFA4M4TIJBUZFRNYXUNEODV3N4TH",
+    "trustline": "9b65d490f6202b11b857056252baae94141f8491a3278e960783a1d000e539bf",
+    "swap": "b064b603615d91d363eb89de05befea483447b54e3fc1a58295bff7d2c7aae9c",
+    "deposit": "fbfff6e326f70455f6fcea4d6dc91f49f9c7a4b09458bde964c270dec4792234",
+    "usdc": "20000"
   }
 }

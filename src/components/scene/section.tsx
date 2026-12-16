@@ -24,14 +24,14 @@ const textW = (s: string, fs: number) => s.length * fs * 0.52;
  *  centred on the run but kept between the history's left edge and "now"; dropped if it would
  *  overlap the label before it. */
 function staleLabels(runs: [number, number][], X: (t: number) => number, pts: { t: number }[], g: Geo) {
-  const long = "stale: one value for over an hour";
+  const long = "testnet feed paused for over an hour";
   const right = X(pts[pts.length - 1].t) - 6;
   let lastEnd = -Infinity;
   return runs.map(([a, b]) => {
     const x0 = X(pts[a].t);
     const x1 = X(pts[b].t);
     const w = x1 - x0;
-    const label = w <= 40 ? null : !g.phone && w >= textW(long, g.fs) * 0.8 ? long : "stale";
+    const label = w <= 40 ? null : !g.phone && w >= textW(long, g.fs) * 0.8 ? long : "paused";
     if (!label) return { a, b, label: null, cx: 0 };
     const half = textW(label, g.fs) / 2;
     const cx = Math.max(g.left + half, Math.min((x0 + x1) / 2, right - half));

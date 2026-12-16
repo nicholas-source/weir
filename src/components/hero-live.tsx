@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { rate, usd0, usd2 } from "@/lib/format";
-import { useQuote } from "./quote-context";
+import { rate, stamp, usd0, usd2 } from "@/lib/format";
+import { isStale, useQuote } from "./quote-context";
 
 const group = (n: number) => (n ? n.toLocaleString("en-US") : "");
 
@@ -26,6 +26,7 @@ export function InvoiceLine({ due }: { due: string }) {
           </span>
           <input
             id="invoice-amount"
+            aria-label="Invoice amount in euros"
             size={1}
             inputMode="numeric"
             autoComplete="off"
@@ -52,6 +53,17 @@ export function InvoiceLine({ due }: { due: string }) {
   );
 }
 
+/** The number's condition, in the same breath as the number, at every width. */
+export function CostCondition() {
+  const q = useQuote();
+  if (!q) return null;
+  return (
+    <p className={`font-head text-ask font-semibold text-foam transition-opacity duration-200 ${isStale(q) ? "opacity-55" : "opacity-100"}`}>
+      if EUR/USD fixes at or below <span className="tabular-nums">{rate(q.ceiling)}</span>
+    </p>
+  );
+}
+
 /** Under the number: how to use the amount, or why it has no quote. */
 export function InvoiceHint() {
   const q = useQuote();
@@ -68,7 +80,7 @@ export function CostNumber() {
   const q = useQuote();
   if (!q) return null;
   const maxCost = q.quote.notional * q.strike + q.quote.premium;
-  const stale = q.quoting || q.notional !== q.quote.notional;
+  const stale = isStale(q);
   return (
     <p
       aria-busy={stale}
@@ -82,18 +94,77 @@ export function CostNumber() {
   );
 }
 
-/** The condition under the number, for the same quote. */
+/** How far protection reaches: each series offered, with how far EUR/USD would have to rise to pass it. */
+export function CeilingChoice() {
+  const q = useQuote();
+  if (!q || q.options.length < 2) return null;
+  const spot = q.quote.spot;
+  return (
+    <fieldset className="mt-4">
+      <legend className="font-head text-small font-semibold text-mist">Protection reaches up to EUR/USD</legend>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {q.options.map((o) => {
+          const rise = ((o.ceiling / spot - 1) * 100).toFixed(0);
+          const on = o.id === q.series.id;
+          return (
+            <label
+              key={o.id}
+              className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3.5 font-head text-small font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-foam ${
+                on ? "border-crest bg-[oklch(0.3_0.04_45/0.35)] text-foam" : "border-rule text-mist hover:border-mist"
+              }`}
+            >
+              <input type="radio" name="ceiling" value={o.id} checked={on} onChange={() => q.setSeries(o.id)} className="sr-only" />
+              <span className="tabular-nums">{rate(o.ceiling)}</span>
+              <span className="font-medium text-dim">a {rise}% rise</span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+/** The condition under the number, said plainly: when the ceiling holds, what happens past it,
+ *  and why a payer would not simply buy the euros today. Every figure is the same quote. */
 export function CostSentence() {
   const q = useQuote();
   if (!q) return null;
   const { quote } = q;
-  const stale = q.quoting || q.notional !== quote.notional;
+  const stale = isStale(q);
+  const today = quote.notional * quote.spot;
   return (
-    <p className={`max-w-[40ch] text-mist transition-opacity duration-200 lg:mt-3.5 ${stale ? "opacity-55" : "opacity-100"}`}>
-      as long as EUR/USD fixes at or below <b className="font-semibold text-foam">{rate(q.ceiling)}</b>. Today it would cost{" "}
-      <b className="font-semibold text-foam">{usd0(quote.notional * quote.spot)}</b>. Cover is{" "}
-      <b className="font-semibold text-foam">{usd2(quote.premium)}</b>, and the{" "}
-      <b className="font-semibold text-foam">{usd0(quote.maxPayout)}</b> the vault could owe is locked the moment you buy.
-    </p>
+    <div className={`max-w-[44ch] text-mist transition-opacity duration-200 lg:mt-3.5 ${stale ? "opacity-55" : "opacity-100"}`}>
+      <p>
+        Above {rate(q.ceiling)} the cover has paid its most, {usd0(quote.maxPayout)}, and you pay the rest. That{" "}
+        {usd0(quote.maxPayout)} is locked in the vault the moment you buy; cover costs{" "}
+        <b className="font-semibold text-foam">{usd2(quote.premium)}</b>.
+      </p>
+      <p className="mt-3 text-small text-dim">
+        Why not buy the euros today? That ties up {usd0(today)} now. Cover costs {usd2(quote.premium)}, and if EUR/USD falls before
+        the invoice is due, you pay the lower rate.
+      </p>
+    </div>
+  );
+}
+
+/** The chosen series' terms, in the order a payer reads them. */
+export function TermsList() {
+  const q = useQuote();
+  if (!q) return null;
+  const rows: [string, string][] = [
+    ["Protection starts", rate(q.strike)],
+    ["Protection ends", rate(q.ceiling)],
+    ["Fixed from the oracle at", stamp(q.series.expiry)],
+    ["Rate now", rate(q.quote.spot, 5)],
+  ];
+  return (
+    <dl className="mt-5 grid grid-cols-2 border-t border-rule">
+      {rows.map(([k, v], i) => (
+        <div key={k} className={`border-b border-rule py-3 ${i % 2 === 0 ? "pr-4" : ""}`}>
+          <dt className="font-head text-label font-medium tracking-[0.02em] text-dim">{k}</dt>
+          <dd className="font-head text-[1.1rem] font-bold tabular-nums">{v}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

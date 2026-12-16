@@ -23,7 +23,7 @@ export const BUY_EVENT = "weir:buy";
 
 /** Buying cover from a browser wallet: connect, get test USDC if needed, quote, buy, and see the
  *  cover note read back from the chain. Every step is a real testnet transaction or read. */
-export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { series: number; strike: number; defaultNotional: number; freeAssets: number }) {
+export function BuyPanel({ series: seriesProp, strike: strikeProp, defaultNotional, freeAssets }: { series: number; strike: number; defaultNotional: number; freeAssets: number }) {
   const [open, setOpen] = useState(false);
   const wallet = useWallet();
   const address = wallet.address;
@@ -33,6 +33,9 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
   const shared = useQuote();
   const [ownNotional, setOwnNotional] = useState(defaultNotional);
   const notional = shared?.notional ?? ownNotional;
+  // The series too: on the first screen the visitor chooses how far protection reaches.
+  const series = shared?.series.id ?? seriesProp;
+  const strike = shared?.strike ?? strikeProp;
   const setNotional = shared?.setNotional ?? setOwnNotional;
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -182,7 +185,8 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
           <button
             type="button"
             onClick={openPanel}
-            className="min-h-[52px] rounded-xl bg-crest px-6 font-head text-[1.08rem] font-bold text-[oklch(0.2_0.04_35)] transition-transform active:scale-[0.98] max-sm:w-full"
+            disabled={Boolean(shared?.problem)}
+            className="min-h-[52px] rounded-xl bg-crest disabled:cursor-not-allowed disabled:opacity-50 px-6 font-head text-[1.08rem] font-bold text-[oklch(0.2_0.04_35)] transition-transform active:scale-[0.98] max-sm:w-full"
           >
             Cover this invoice
           </button>
@@ -248,6 +252,14 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
                 className="mt-1 min-h-12 w-full rounded-lg border border-rule bg-river px-3 font-head text-[1.15rem] font-bold tabular-nums text-foam"
               />
               <dl className="mt-3 grid grid-cols-2 gap-y-1 text-body tabular-nums">
+                {shared && (
+                  <>
+                    <dt className="text-mist">Protection</dt>
+                    <dd className="text-right font-semibold">
+                      {shared.strike.toFixed(4)} to {shared.ceiling.toFixed(4)}
+                    </dd>
+                  </>
+                )}
                 <dt className="text-mist">Costs at most</dt>
                 <dd className="text-right font-semibold">{quote ? usd0(notional * strike + quote.premium) : "…"}</dd>
                 <dt className="text-mist">Premium</dt>

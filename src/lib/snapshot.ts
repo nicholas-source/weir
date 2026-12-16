@@ -3,7 +3,7 @@
 // Re-read every five minutes: the oracle publishes one record per 300-second slot.
 import { cacheLife } from "next/cache";
 import { readCover, readPriceAt, readQuote, readSeries, readVault } from "./chain";
-import { CONTRACTS, FEATURED, ORACLE_DECIMALS, SLOT_SECONDS, TOKEN_DECIMALS } from "./network";
+import { CONTRACTS, FEATURED, ORACLE_DECIMALS, PUBLIC_SERIES, SLOT_SECONDS, TOKEN_DECIMALS } from "./network";
 import { coverKey, fingerprint, noteId } from "./seed";
 
 const PX = 10 ** ORACLE_DECIMALS;
@@ -41,6 +41,8 @@ export type Snapshot = {
     costNow: number;
     maxCost: number;
   };
+  /** Every series offered to buyers, with its quote for the featured amount: the first screen's choice. */
+  options: { id: number; strike: number; ceiling: number; expiry: number; premium: number; maxPayout: number }[];
   history: Point[];
   receipt: {
     cover: number;
@@ -115,6 +117,19 @@ export async function readSnapshot(): Promise<Snapshot> {
     readCover(FEATURED.receiptCover),
   ]);
   const receiptSeries = await readSeries(cover.value.series);
+  const options = await Promise.all(
+    PUBLIC_SERIES.map(async (id) => {
+      const [sr, qt] = await Promise.all([readSeries(id), readQuote(id, notional)]);
+      return {
+        id,
+        strike: px(sr.value.terms.strike),
+        ceiling: px(sr.value.terms.bound),
+        expiry: Number(sr.value.terms.expiry),
+        premium: usd(qt.value.premium),
+        maxPayout: usd(qt.value.max_payout),
+      };
+    }),
+  );
   const history = await readHistory("EUR", Number(quote.value.spot_timestamp));
 
   const t = series.value.terms;
@@ -152,6 +167,7 @@ export async function readSnapshot(): Promise<Snapshot> {
       costNow: FEATURED.notional * px(q.spot),
       maxCost: FEATURED.notional * px(t.strike) + usd(q.premium),
     },
+    options,
     history,
     receipt: {
       cover: FEATURED.receiptCover,
