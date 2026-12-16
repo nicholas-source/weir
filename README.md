@@ -74,6 +74,7 @@ Web app (Node 26):
 ```bash
 npm ci
 npm run dev           # http://localhost:3000, reading from testnet
+npm test              # 25 tests: payouts against real claims, rounding, series states, refusals; no keys, no network
 npm run lint && npm run typecheck && npm run build
 ```
 

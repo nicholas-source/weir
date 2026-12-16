@@ -95,16 +95,19 @@ function seriesView(id: number, s: Series): SeriesView {
   };
 }
 
+/** What a cover is owed, in stroops, by the contract's own arithmetic: once fixed, notional × payout
+ *  per unit (18 decimals) rounded down and capped at the maximum payout; once void, its premium. */
+export function owedUnits(status: string, notional: bigint, payoutPerUnit: bigint, maxPayout: bigint, premium: bigint): bigint | null {
+  if (status === "Fixed") {
+    const fixed = (notional * payoutPerUnit) / WAD;
+    return fixed < maxPayout ? fixed : maxPayout;
+  }
+  return status === "Void" ? premium : null;
+}
+
 function coverView(id: number, c: Cover, s: Series): CoverView {
-  const status = s.status[0];
-  // The contract's own arithmetic: notional × payout per unit, capped at the maximum payout.
-  const fixed = (c.notional * s.payout_per_unit) / WAD;
-  const owed =
-    status === "Fixed"
-      ? Number(fixed < c.max_payout ? fixed : c.max_payout) / UNIT
-      : status === "Void"
-        ? Number(c.premium) / UNIT
-        : null;
+  const units = owedUnits(s.status[0], c.notional, s.payout_per_unit, c.max_payout, c.premium);
+  const owed = units == null ? null : Number(units) / UNIT;
   return {
     id,
     series: c.series,

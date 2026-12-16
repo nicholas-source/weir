@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 
+/** The premium limit for a terminal buy, in stroops: the live quote plus 2% headroom, since the
+ *  vault re-prices when the buy executes. Never below the quote, never zero for a real quote. */
+export const premiumLimit = (premium: number) => BigInt(Math.ceil(premium * 1.02 * 10_000_000));
+
 /** Buying from a terminal with the Stellar CLI, for visitors without a browser wallet. The command
  *  is real: it buys on testnet with the account you name. */
 export function BuyCommand({
@@ -17,8 +21,7 @@ export function BuyCommand({
 }) {
   const [copied, setCopied] = useState(false);
   const units = BigInt(Math.round(notional)) * BigInt(10_000_000);
-  // A little headroom over the live quote, since the quote is re-read when the buy executes.
-  const limit = BigInt(Math.ceil(maxPremium * 1.02 * 10_000_000));
+  const limit = premiumLimit(maxPremium);
   const command = [
     `stellar contract invoke --network testnet --source YOUR_ACCOUNT --id ${vault} -- \\`,
     `  buy --buyer YOUR_ACCOUNT --series ${series} --notional ${units} --max_premium ${limit}`,
