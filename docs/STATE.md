@@ -1,10 +1,10 @@
 # State
 
-_Last verified: 2026-12-14 21:20 UTC at e2eb7f9_
+_Last verified: 2026-12-16 11:35 UTC at 62753fd_
 
 **Thesis:** FX protection for stablecoin invoices: fully funded the moment it's sold, paid at a price neither side can move.
 **Milestone:** M2 · Core claim (checkpoint 2026-12-24 12:50 UTC); M1 closed 2026-12-14 · **Deadline:** 2026-12-29 20:00 UTC
-**Next action:** In trading hours (testnet EUR live from about 11:10 UTC): a short series fixed and paid from the page; then the timed run-of-show (PLAN, M2).
+**Next action:** The timed cold run of `docs/RUNOFSHOW.md` (PLAN, M2, last open item). Testnet EUR moved again at 11:05 UTC on 2026-12-16 after a flat stretch from 08:20.
 **Blocked on:** nothing
 
 ## Works (verified this session)
@@ -17,6 +17,7 @@ _Last verified: 2026-12-14 21:20 UTC at e2eb7f9_
 | Vault contract: shares, locked collateral excluded from withdrawals, invariants over random sequences | `cargo test` in `contracts/` | E-004 |
 | Pricing (136 reference cases, worst 2.7e-11), series validation, buy locks full max payout, refusal paths | `cargo test` in `contracts/` | E-005 |
 | Fix, void and claim: expiry record only, capped payouts, frozen and guard checks, refunds | `cargo test` in `contracts/`: 35 passed; mutation check | E-006 |
+| **Fix and payout from the deployed page**: series 3 fixed from the 11:25 UTC record and cover 5 paid $5.9994654 to its owner, sent by a non-owner | `scripts/e2e-ledger-settle.cjs` against production | E-013 |
 | **LP deposit and withdrawal from the deployed page** | `scripts/e2e-vault-lp.cjs` against production | E-012 |
 | **The refusal from the deployed page**: series 2 refused as Frozen on a real oracle stall, voided, premium refunded to the owner by a non-owner | `scripts/e2e-ledger-settle.cjs` against production | E-011 |
 | **Wallet buy from the deployed page** (Albedo, fresh account: test USDC, quote, buy, cover note from chain) | `scripts/e2e-wallet-buy.cjs` against production | E-009 |
@@ -32,7 +33,8 @@ _Last verified: 2026-12-14 21:20 UTC at e2eb7f9_
 ## Broken or unverified
 
 - `src/lib/last-read.ts` is an unused starter file; its removal was left to the maintainer.
-- The EUR-versus-EURC divergence limit is not calibrated yet (one reading: about 9 bp). The web app has no tests yet; `npm test` is added with the first one.
+- The EUR-versus-EURC divergence limit is not calibrated yet (readings: about 9 bp on 2026-12-14, 30.1 bp at 11:25 UTC on 2026-12-16; series 3 used 50 bp, D-017).
+- A fixed series keeps one stroop locked after its covers are paid (rounding, D-017). The web app has no tests yet; `npm test` is added with the first one.
 
 ## Claims not yet verified
 

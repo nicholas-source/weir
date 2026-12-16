@@ -136,3 +136,10 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** `@stellar/freighter-api` alone (lighter, but excludes xBull, LOBSTR and web wallets); the kit's built-in modal (fast, but its default look).
 **Consequences:** Automated end-to-end tests use Albedo, a web wallet, so no extension is needed (`scripts/e2e-wallet-buy.cjs`). The project seeded the vault with 20,000 more USDC (E-010), disclosed in the README's limits.
 **Evidence:** E-009, E-010.
+
+## D-017 · Series 3 used a 50 bp guard; the rounding dust is left as it is · 2026-12-16 · accepted
+
+**Context:** The successful fix from the page (E-013) needed a series expiring during a live stretch of testnet EUR. At creation EURC sat 24 bp below fiat EUR; at the 11:25 UTC fixing it sat 30.1 bp below.
+**Decision:** Series 3 used the round-trip guard of 50 bp, labelled on the page ("guarded by EURC within 50 BP") and in EVIDENCE as a test setting. The public guard stays 30 bp provisional (D-013) until calibrated; this reading is one more data point that 30 bp is tight on testnet. The one stroop left locked on a fixed series (owed rounded up at fix, paid rounded down at claim) is kept: it errs towards over-collateralisation, and fixing it means redeploying the vault.
+**Alternatives:** 30 bp on series 3 (the fixing would have been refused as Diverged, a second refusal rather than the missing payout); a contract change to release the dust (a redeploy for 0.0000001 USDC per series).
+**Evidence:** E-013.
