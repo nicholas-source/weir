@@ -9,7 +9,7 @@
 [Run it](#run-it) ·
 [Limits](#limits)
 
-[![The live first screen: a €50,000 invoice due 15 January costs at most $54,259, beside the invoice's cost drawn as water rising against a weir](docs/media/first-screen.png)](https://weir-omega.vercel.app)
+[![The live first screen: the most a €50,000 invoice due 15 January can cost, with the amount editable, beside the invoice's cost drawn as water rising against a weir](docs/media/first-screen.png)](https://weir-omega.vercel.app)
 
 A business that pays a €50,000 supplier invoice in dollar stablecoins carries the exchange rate until the day it pays. In 2025 that same invoice cost **$50,990 on 13 January and $59,185 on 17 September** at the ECB's reference rates ([1.0198 and 1.1837](https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.USD.EUR.SP00.A)). FX providers sell forward contracts for this ([Bibby, 2025](https://www.bibbyfinancialservices.com/assets/documents/bltcaabb0e00358b2d2/blte04864e15d01ca6f/trading-places-bfs-international-trade-report-2025.pdf)); on Stellar, no live product sells it onchain.
 
@@ -18,7 +18,12 @@ Weir sells **capped FX cover** from a USDC vault on Stellar. A cover pays the di
 - **Fully funded the moment it's sold.** Buying locks the cover's full maximum payout in the vault, in the same transaction. Liquidity providers cannot withdraw locked collateral; a buy the vault cannot fund in full is refused.
 - **Paid at a price neither side can move.** At expiry anyone may fix the series, and the contract reads the Reflector oracle's record for that exact five-minute slot, nothing else. It refuses a missing record, a frozen feed (the same value for an hour) and a record that disagrees with a second source; then the series is void and every premium is refunded.
 
-**Judges, start here:** the [live app](https://weir-omega.vercel.app) (no wallet needed, read from testnet every five minutes) → `npm run verify` (one minute, no keys) → the [round trip's transactions](#proof-nothing-here-is-a-mockup).
+**Judges, start here** (no wallet needed for any of it):
+
+1. [The first screen](https://weir-omega.vercel.app): type your own invoice amount and the vault quotes it live. A minute.
+2. [The ledger](https://weir-omega.vercel.app/ledger): every series, how it was fixed or why it was refused, and who was paid, each with its transaction. A minute.
+3. [A cover's page](https://weir-omega.vercel.app/cover/5): one cover sold, fixed from the oracle and paid, step by step. Thirty seconds.
+4. `npm run verify`: recomputes a payout from the oracle's own record, with no keys. A minute.
 
 ## Proof: nothing here is a mockup
 
@@ -33,6 +38,8 @@ Everything below is on Stellar testnet now. One full round trip ran on 2026-12-1
 | Claim | Paid €10,000 × (1.07539948 − 1.0748) = 5.9948402 USDC, exactly | [`3eb01d6e…`](https://stellar.expert/explorer/testnet/tx/3eb01d6ea8be7d1f59a5c3b43aa718a2597376916cbd1a056c7d23598e513a52) |
 
 **The refusal, on a real oracle fault.** On 2026-12-14 the testnet Reflector feed repeated one exact EUR value for over an hour. Series 2 fixed into that stretch at 21:05 UTC, and the vault refused: `fix(2)` returned its *Frozen* error. From the live page, a wallet that doesn't own the cover voided the series ([`d0a2515d…`](https://stellar.expert/explorer/testnet/tx/d0a2515d7d84d63f61e42b01802767c03c3bf2971c5a207d97afde86dfb8fd90)) and claimed the refund ([`cf4b58d3…`](https://stellar.expert/explorer/testnet/tx/cf4b58d3707d787f1e9e7589784dc4f42c54297c4673819c901add1d0f0d8a5f)); the 5.2866820 USDC premium went back to the cover's owner. The 13 frozen records are in [`docs/evidence/E-011`](docs/evidence/E-011/frozen-records.txt).
+
+**Settled from the page, by anyone.** On 2026-12-16 a wallet that does not own cover 5 fixed series 3 from the Reflector record for 11:25 UTC ([`f8af4cbe…`](https://stellar.expert/explorer/testnet/tx/f8af4cbef5f0e02e64639a45c5e59520898d973db703dbfb33ee32bd078362fa)) and paid it ([`6011b906…`](https://stellar.expert/explorer/testnet/tx/6011b906c7a974e223c6c21cbe2dd20fb38f144a0c36389f4892f9561a1e56f3)); the 5.9994654 USDC went to the cover's owner. The same day a brand-new testnet account got test USDC and bought €50,000 of cover from the first screen ([`774e9fd0…`](https://stellar.expert/explorer/testnet/tx/774e9fd0d887f5ee27ebb174ed12b9daaec4e22456d0b6544ebe6fab4219b444)); the vault locked exactly the 1,000 USDC maximum payout plus the premium.
 
 Each transaction's RPC record is saved in [`docs/evidence/E-007`](docs/evidence/E-007), so the proof outlives a testnet reset. Measured on the deployed contract, a quote costs 3.6 million CPU instructions (0.91% of Soroban's limit) and a fix with all its checks 8.1 million (2.0%).
 
@@ -56,7 +63,7 @@ npm run verify      # reads the vault, the paid cover and the live series from t
 | Pricing | [`contracts/vault/src/pricing.rs`](contracts/vault/src/pricing.rs) | Black-76 call and put spreads in 18-decimal integers; within 2.7 × 10⁻¹¹ of a double-precision reference on 136 cases ([generator](scripts/pricing-reference.py)) |
 | Series and cover | [`contracts/vault/src/cover.rs`](contracts/vault/src/cover.rs) | Terms fixed at creation; a buy locks the full maximum payout and the premium until settlement |
 | Fix, void, claim | [`contracts/vault/src/cover.rs`](contracts/vault/src/cover.rs) | Payout = notional × min(max(fixing − strike, 0), ceiling − strike), from the expiry record only; refusals void the series and refund premiums |
-| First screen | [`src/`](src) | Server-rendered from testnet every five minutes: the live quote, twenty hours of oracle records, the paid cover |
+| The site | [`src/`](src) | Four places: **Buy cover** (any invoice amount, quoted by the vault's own `quote`), **Your covers** (find covers by wallet or address; every cover has its own page), **Ledger** (every series, its fixing or the reason it was refused, every payment), **Vault** (what is held, what is locked behind which series, every deposit and withdrawal). Pages are server-rendered from contract reads and the vault's own events, so they read without JavaScript |
 
 The public series quoted on the first screen fixes on Fri 15 Jan 2027 at 14:00 UTC: strike 1.0808, ceiling 1.1008, volatility 6% (set by the vault from the 5.45% 90-day realised volatility of the ECB rate). Why each choice was made is in [`docs/DECISIONS.md`](docs/DECISIONS.md); verified facts about every dependency, with the traps found, are in [`docs/CONTEXT.md`](docs/CONTEXT.md).
 
@@ -90,7 +97,9 @@ Buy from the page with a Stellar wallet on testnet (Varial, xBull, Albedo, LOBST
 
 - **Testnet only, and not audited.** The vault's liquidity (21,000 USDC) is seeded by this project ([E-010](docs/EVIDENCE.md)).
 - **Testnet price feeds are imperfect.** Reflector's testnet fiat EUR held one value overnight and updates coarsely in the evening ([E-002](docs/evidence/E-002-reflector-fx-feed-2026-12-14.txt), [E-008](docs/evidence/E-008-eur-evening-testnet-vs-mainnet.txt)); Weir refuses to fix on such a record, which is why fixings are set in trading hours.
-- **The guard limit is provisional.** EURC within 30 bp is set from four readings; it is recalibrated with more weekday data. A Chainlink guard is not built.
+- **The guard limit is provisional.** The public series checks EURC within 30 bp, set from a handful of readings. On 2026-12-16 EURC sat 30.1 bp below fiat EUR at a fixing, so the short test series that proved the payout used 50 bp, labelled on the ledger ([D-017](docs/DECISIONS.md)). A Chainlink guard is not built.
+- **Transaction links come from an indexer.** Testnet RPC keeps contract events for about seven days, so the pages read the vault's event history from stellar.expert and find each transaction through Horizon. If that indexer is down, every page still renders from contract reads, without the links.
+- **One stroop of dust.** A fixed series keeps 0.0000001 USDC locked after its covers are paid: the amount owed rounds up at the fix and the payment rounds down.
 - **Basis and dollar risk.** A cover pays against the oracle's EUR/USD, not the rate your bank gives you, and pays in USDC, which is treated as worth a dollar.
 - **Volatility is the vault's setting,** not a market-implied figure.
 - **A buy can straddle an oracle slot** between simulation and execution and fail cleanly; quote again.
