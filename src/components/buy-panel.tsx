@@ -155,7 +155,7 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
           </a>
         </p>
         <div className="mt-4">
-          <CoverNoteView r={bought.note} />
+          <CoverNoteView r={bought.note} minted />
         </div>
       </div>
     );

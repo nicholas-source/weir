@@ -24,7 +24,7 @@ function Guilloche({ seed }: { seed: string }) {
     return d;
   });
   return (
-    <svg viewBox="0 0 700 84" preserveAspectRatio="none" className="block h-[clamp(56px,9vw,84px)] w-full" aria-hidden="true">
+    <svg viewBox="0 0 700 84" preserveAspectRatio="none" className="note-guilloche block h-[clamp(56px,9vw,84px)] w-full" aria-hidden="true">
       {paths.map((d, k) => (
         <path key={k} d={d} fill="none" stroke={k % 3 ? "var(--color-seal)" : "var(--color-crest)"} strokeWidth="0.38" opacity={k % 3 ? 0.75 : 0.6} />
       ))}
@@ -35,7 +35,7 @@ function Guilloche({ seed }: { seed: string }) {
 function Seal({ amount, label, word }: { amount: string; label: string; word: string }) {
   const ring = `${label} · ${label} ·`;
   return (
-    <svg viewBox="0 0 200 200" className="h-auto w-[clamp(132px,22vw,170px)] justify-self-center" aria-hidden="true">
+    <svg viewBox="0 0 200 200" className="note-seal h-auto w-[clamp(132px,22vw,170px)] justify-self-center" aria-hidden="true">
       {Array.from({ length: 48 }, (_, k) => (
         <ellipse key={k} cx="100" cy="100" rx="62" ry="22" transform={`rotate(${k * 3.75} 100 100)`} fill="none" stroke="var(--color-seal)" strokeWidth="0.32" opacity="0.8" />
       ))}
@@ -83,7 +83,8 @@ export type NoteData = {
 };
 
 /** A cover from the vault, printed from its own terms. Pure: renders on the server or in the browser. */
-export function CoverNoteView({ r, footer, level = 3 }: { r: NoteData; footer?: React.ReactNode; level?: 2 | 3 }) {
+/** `minted` plays the note's arrival once: used only where a buy has just confirmed. */
+export function CoverNoteView({ r, footer, level = 3, minted = false }: { r: NoteData; footer?: React.ReactNode; level?: 2 | 3; minted?: boolean }) {
   const Title = level === 2 ? "h2" : "h3";
   const seed = coverKey(r.vault, r.cover, r.series, r.strike, r.ceiling, r.expiry, r.notional);
   const id = toNoteId(fingerprint(seed));
@@ -91,7 +92,7 @@ export function CoverNoteView({ r, footer, level = 3 }: { r: NoteData; footer?: 
   const micro = `WEIR COVER ${id} · EUR/USD ${rate(r.strike)}–${rate(r.ceiling)} · ${r.notional} EUR · FIX ${new Date(r.expiry * 1000).toISOString().slice(0, 16)}Z · `;
 
   return (
-    <article className="relative overflow-hidden rounded-[4px] bg-paper p-[clamp(1.1rem,3vw,2.1rem)] text-ink shadow-[0_30px_60px_-30px_black]">
+    <article data-minted={minted || undefined} className="relative overflow-hidden rounded-[4px] bg-paper p-[clamp(1.1rem,3vw,2.1rem)] text-ink shadow-[0_30px_60px_-30px_black]">
       {/* microtext border */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-[6px] border border-[oklch(0.42_0.06_200_/_0.55)]">
         {(["top-0", "bottom-0"] as const).map((pos) => (

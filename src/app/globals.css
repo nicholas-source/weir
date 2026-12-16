@@ -8,6 +8,10 @@
  * Contrast is measured on the rendered page (docs/EVIDENCE.md), not assumed.
  */
 @theme {
+  /* Motion: one strong ease-out for things arriving, one ease-in-out for things moving on screen. */
+  --ease-arrive: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-travel: cubic-bezier(0.77, 0, 0.175, 1);
+
   /* Type: rem floors and ceilings, fluid between a 375 px phone and a 1440 px desktop. */
   --text-ceiling: clamp(4.1rem, 2.6rem + 6vw, 7.6rem);
   --text-ceiling--line-height: 0.9;
@@ -113,6 +117,65 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
+    }
+  }
+}
+
+/*
+ * The one authored moment: a cover note arriving after its buy confirms. It lifts into place,
+ * its guilloché is engraved left to right, and the seal stamps down last. Played once, on mount,
+ * only where data-minted is set. Reduced motion keeps a short fade and drops all movement.
+ */
+@keyframes note-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+
+@keyframes note-engrave {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes note-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.14) rotate(-7deg);
+  }
+}
+
+@keyframes note-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+[data-minted] {
+  animation: note-arrive 460ms var(--ease-arrive) both;
+}
+
+[data-minted] .note-guilloche {
+  animation: note-engrave 760ms var(--ease-travel) 140ms both;
+}
+
+[data-minted] .note-seal {
+  transform-origin: 50% 50%;
+  animation: note-stamp 280ms var(--ease-arrive) 720ms both;
+}
+
+/* In the base layer with the global reduced-motion rule: a layered !important outranks an
+ * unlayered one, and inside the layer this more specific selector wins. */
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    [data-minted] {
+      animation: note-fade 220ms var(--ease-arrive) both !important;
+    }
+
+    [data-minted] .note-guilloche,
+    [data-minted] .note-seal {
+      animation: none !important;
     }
   }
 }
