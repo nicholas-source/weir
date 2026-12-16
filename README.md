@@ -4,6 +4,7 @@
 
 [![ci](https://github.com/nicholas-source/weir/actions/workflows/ci.yml/badge.svg)](https://github.com/nicholas-source/weir/actions/workflows/ci.yml)
 [Live app](https://weir-omega.vercel.app) ·
+[Demo video (2:55)](https://youtu.be/zuaJcHYKHPY) ·
 [Vault on testnet](https://stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK) ·
 [Proof](#proof-nothing-here-is-a-mockup) ·
 [How to run](#how-to-run) ·
