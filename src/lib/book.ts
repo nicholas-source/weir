@@ -119,9 +119,9 @@ function coverView(id: number, c: Cover, s: Series): CoverView {
 /** Reads covers 0, 1, 2… in batches until the first id that doesn't exist. */
 async function readAllCovers(): Promise<{ id: number; c: Cover }[]> {
   const out: { id: number; c: Cover }[] = [];
-  for (let start = 0; start < 2000; start += 8) {
+  for (let start = 0; start < 2000; start += 4) {
     const batch = await Promise.all(
-      Array.from({ length: 8 }, (_, i) =>
+      Array.from({ length: 4 }, (_, i) =>
         readCover(start + i).then(
           (r) => ({ id: start + i, c: r.value }),
           () => null,

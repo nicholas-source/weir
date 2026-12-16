@@ -16,6 +16,22 @@ const server = new rpc.Server(NETWORK.rpcUrl);
 
 export type Read<T> = { value: T; ledger: number };
 
+/** The public RPC sheds load ("preflight queue full; retry later", HTTP 429, dropped connections).
+ *  Those are retried with backoff; a contract's own answer, including an error, never is. */
+const TRANSIENT = /queue full|retry later|429|too many|ECONNRESET|ETIMEDOUT|socket hang up|fetch failed|network|timeout|503|502/i;
+
+async function withRetry<T>(call: () => Promise<T>, attempts = 5): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await call();
+    } catch (e) {
+      const text = e instanceof Error ? e.message : JSON.stringify(e);
+      if (i >= attempts - 1 || !TRANSIENT.test(text)) throw e;
+      await new Promise((r) => setTimeout(r, 400 * 2 ** i + Math.random() * 200));
+    }
+  }
+}
+
 /** Simulates `method` on `contract` and decodes its return value. */
 export async function simulate<T>(contract: string, method: string, ...args: xdr.ScVal[]): Promise<Read<T>> {
   const tx = new TransactionBuilder(new Account(READER, "0"), {
@@ -25,7 +41,7 @@ export async function simulate<T>(contract: string, method: string, ...args: xdr
     .addOperation(new Contract(contract).call(method, ...args))
     .setTimeout(30)
     .build();
-  const sim = await server.simulateTransaction(tx);
+  const sim = await withRetry(() => server.simulateTransaction(tx));
   if (rpc.Api.isSimulationError(sim)) {
     throw new Error(`${method} on ${contract.slice(0, 6)}: ${sim.error}`);
   }
