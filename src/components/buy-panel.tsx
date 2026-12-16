@@ -80,7 +80,7 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
 
   // A live quote for the amount typed, from the vault's own quote function.
   useEffect(() => {
-    if (step !== "ready" || !(notional > 0)) return;
+    if (step === "closed" || !(notional > 0)) return;
     let live = true;
     const t = setTimeout(async () => {
       try {
@@ -208,7 +208,11 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
               <WalletPicker />
               <details className="mt-4 text-small text-mist">
                 <summary className="min-h-11 cursor-pointer py-2 font-head font-semibold">No wallet? Buy from a terminal instead</summary>
-                <BuyCommand vault={CONTRACTS.vault} series={series} notional={notional} maxPremium={quote?.premium ?? 0} />
+                {quote ? (
+                  <BuyCommand vault={CONTRACTS.vault} series={series} notional={notional} maxPremium={quote.premium} />
+                ) : (
+                  <p className="mt-2 text-small text-mist">Quoting this amount from the vault…</p>
+                )}
               </details>
             </>
           )}

@@ -30,7 +30,7 @@ export function BuyCommand({
         Needs the Stellar CLI and a testnet account holding USDC. The vault refuses the buy if the premium has risen past your
         limit or it cannot lock the full payout.
       </p>
-      <pre className="mt-3 overflow-x-auto font-code text-small leading-relaxed text-foam">{command}</pre>
+      <pre className="mt-3 font-code text-small leading-relaxed break-all whitespace-pre-wrap text-foam">{command}</pre>
       <button
         type="button"
         onClick={async () => {

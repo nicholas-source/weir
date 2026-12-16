@@ -6,6 +6,17 @@ type Geo = { w: number; h: number; left: number; histW: number; wallX: number; w
 const DESKTOP: Geo = { w: 640, h: 400, left: 16, histW: 392, wallX: 500, wallW: 46, fs: 13, phone: false };
 const PHONE: Geo = { w: 340, h: 360, left: 4, histW: 172, wallX: 232, wallW: 30, fs: 13, phone: true };
 
+/** Four or five round dollar ticks across the range, whatever the invoice amount: a step of
+ *  1, 2 or 5 times a power of ten. */
+function ticks(lo: number, hi: number): number[] {
+  const raw = (hi - lo) / 5;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((m) => m * pow).find((st) => st >= raw) ?? 10 * pow;
+  const out: number[] = [];
+  for (let c = Math.ceil(lo / step) * step; c < hi; c += step) out.push(c);
+  return out;
+}
+
 /** Width of a label in the scene's font, estimated from its length (Bricolage averages about 0.52 em). */
 const textW = (s: string, fs: number) => s.length * fs * 0.52;
 
@@ -65,8 +76,8 @@ function Drawing({ data: d, index, g }: SceneProps & { g: Geo }) {
         </pattern>
       </defs>
       {/* dollar scale, drawn faintly behind the history (from variant C) */}
-      {Array.from({ length: 8 }, (_, i) => Math.ceil(lo / 500) * 500 + i * 500)
-        .filter((c) => c < hi && Y(c) > floodY + 14 && Math.abs(Y(c) - crestY) > 14)
+      {ticks(lo, hi)
+        .filter((c) => Y(c) > floodY + 14 && Math.abs(Y(c) - crestY) > 14 && Math.abs(Y(c) - 4 - (nowY - 10)) > 16)
         .map((c) => (
           <g key={c}>
             <line x1={g.left} x2={wx - 6} y1={Y(c)} y2={Y(c)} stroke="var(--color-rule)" strokeWidth="1" />
