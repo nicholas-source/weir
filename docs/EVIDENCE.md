@@ -24,6 +24,11 @@ Checked 2026-12-14 against live state (`npm run verify`: all checks passed; the 
 | C-14 | Reflector's testnet fiat EUR held one value overnight and updates coarsely in the evening | README | E-002, E-008 | verified | 2026-12-14 |
 | C-15 | 35 tests: vault invariants, pricing against the reference, settlement | README | CI `contracts` job; `cargo test` | verified | 2026-12-14 |
 | C-16 | The refusal, on a real oracle fault: the vault refused series 2's fixing as Frozen; the series was voided and the premium refunded to the cover's owner | README | E-011 (frozen records, void and refund transactions, credited account) | verified | 2026-12-14 |
+| C-17 | Buying cover locks the most it can pay, in the same transaction, in a USDC vault on Stellar | First screen ("How a cover holds"), vault page | E-005 (tests), E-007 and E-009 (locked rose by the maximum payout plus the premium in the buy transaction) | verified | 2026-12-16 |
+| C-18 | Anyone can submit it; the payout goes only to the owner | First screen, cover page, ledger | E-011 (void and refund by a non-owner), E-013 (fix and payment by a non-owner; credited the owner) | verified | 2026-12-16 |
+| C-19 | If the feed is frozen or a second source disagrees, the vault won't fix. The series is voided and every premium refunded | First screen, ledger | E-006 (frozen and diverging guard tests), E-011 (real frozen-feed refusal, premium refunded) | verified | 2026-12-16 |
+| C-20 | On Mon 14 Dec, series 2 was refused because the oracle repeated one value for over an hour | First screen, ledger, cover 4 | The vault's `series_voided` event for series 2, reason 18 (E-011; read live from the event history) | verified | 2026-12-16 |
+| C-21 | Whoever opens it sees this cover as the chain records it, every transaction linked | Cover page | The page reads the cover and its series from the vault contract and its transactions from the vault's event history (D-018); every hash links to the explorer | verified | 2026-12-16 |
 
 ## Proofs
 

@@ -66,6 +66,11 @@ Testnet resets: Stellar's network docs say no more resets are scheduled for 2026
 - `token::TokenClient::transfer` takes the recipient as `impl Into<MuxedAddress>`, so pass an owned `Address`; clippy flags a borrowed one.
 - Share accounting with a virtual offset of 1,000 still let a 1,000 USDC donation cost a later 10 USDC depositor about 5%; an offset of 1,000,000 keeps the loss under 0.01% (vault test `donation_cannot_round_a_later_depositor_to_zero`).
 
+- **Testnet RPC keeps contract events for about seven days.** On 2026-12-16 `getEvents` reported `oldestLedger` 6158712 against a latest of 6279671 (120,959 ledgers). Anything older, such as the vault's first settlements, is gone from RPC, so a page that links settlement transactions can't rely on it through judging.
+- **stellar.expert keeps the vault's full event history.** `GET https://api.stellar.expert/explorer/testnet/contract/<id>/events?order=asc&limit=200` returns every event since deployment (22 on 2026-12-16), CORS open (`access-control-allow-origin: *`). A record carries `id`, `ts`, `topics` (already decoded strings: the event name, then its topic fields) and `bodyXdr` (an `ScVal` map; decode with `xdr.ScVal.fromXdr(body, "base64")`). It has no transaction hash: the part of `id` before the dash is the operation id, and Horizon `GET /operations/<id>` returns its `transaction_hash` (checked: `026843047383883777` → `f8818072…`, the first deposit). `/contract/<id>/history` is 404.
+- **The vault's events carry what the pages need.** `series_voided` has `{reason}` (series 2: 18, Frozen); `series_fixed` has `{price, timestamp, payout_per_unit}`; `claimed` has `{amount, refund}` with the cover and owner as topics; `cover_bought` has the series and owner as topics and the cover id in its body. Decoded 2026-12-16.
+- **Reflector keeps records for 24 hours** (`history_retention_period` 86400), so a void's reason can't be rebuilt from the oracle afterwards; the void event is the durable source.
+
 ## Environment
 
 | Var | Purpose | Where to get it |

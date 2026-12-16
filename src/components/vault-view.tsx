@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { readMaxWithdrawShares, readPreviewWithdraw, readShares, readVault, type VaultState } from "@/lib/chain";
 import { explain } from "@/lib/errors";
 import { short, usd2 } from "@/lib/format";
-import { CONTRACTS } from "@/lib/network";
 import { WalletPicker, useWallet } from "./wallet-context";
 
 const UNIT = 1e7;
@@ -13,7 +12,7 @@ type Position = { shares: bigint; value: number; withdrawableShares: bigint; wit
 
 /** The vault, for the people who fund it: what it holds, how much is locked behind open cover,
  *  and a liquidity provider's own position. Withdrawals stop at what is not locked. */
-export function VaultView() {
+export function VaultView({ initial }: { initial: { total: number; locked: number; free: number } }) {
   const { address, loadWallets } = useWallet();
   const [state, setState] = useState<VaultState | null>(null);
   const [pos, setPos] = useState<Position | null>(null);
@@ -74,31 +73,14 @@ export function VaultView() {
   };
 
   const usdc = Number(amount.replace(/[^0-9.]/g, "")) || 0;
-  const total = state ? Number(state.total_assets) / UNIT : null;
-  const locked = state ? Number(state.locked) / UNIT : null;
-  const free = state ? Number(state.free_assets) / UNIT : null;
+  // The server's read until the live one arrives.
+  const total = state ? Number(state.total_assets) / UNIT : initial.total;
+  const locked = state ? Number(state.locked) / UNIT : initial.locked;
+  const free = state ? Number(state.free_assets) / UNIT : initial.free;
   const button = "min-h-12 rounded-xl px-5 font-head font-bold disabled:opacity-50";
 
   return (
-    <section aria-labelledby="vault-h" className="border-t border-rule pt-[clamp(2rem,5vw,4rem)] pb-[clamp(2rem,4vw,3rem)]">
-      <div className="grid gap-[clamp(1.5rem,4vw,3.5rem)] lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-start">
-        <div>
-          <h2 id="vault-h" className="font-head text-h2 font-bold tracking-[-0.02em]">
-            The vault behind every cover
-          </h2>
-          <p className="mt-3 max-w-[38ch] text-mist">
-            Liquidity providers fund the payouts and earn the premiums. Whatever an open cover could owe stays locked until its series
-            settles; only the rest can be withdrawn.
-          </p>
-          <p className="mt-3 text-small text-dim">
-            Vault{" "}
-            <a className="font-code underline underline-offset-4" href={`https://stellar.expert/explorer/testnet/contract/${CONTRACTS.vault}`}>
-              {short(CONTRACTS.vault)}
-            </a>
-            , read live from testnet. Its liquidity is seeded by this project.
-          </p>
-        </div>
-
+    <div>
         <div className="rounded-2xl border border-rule p-4 sm:p-5">
           <dl className="grid grid-cols-3 gap-3 tabular-nums">
             {[
@@ -190,7 +172,6 @@ export function VaultView() {
             </div>
           </div>
         </div>
-      </div>
-    </section>
+    </div>
   );
 }

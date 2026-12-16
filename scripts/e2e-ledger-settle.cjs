@@ -4,7 +4,7 @@
 // If the vault refuses the fixing, void the series and refund a cover's premium; if it accepts,
 // fix the series and pay the cover. Whoever sends the transaction, the money goes to the owner.
 //
-//   SECRET=<funded testnet secret key> node scripts/e2e-ledger-settle.cjs <path-to-playwright> <page-url> <series> <cover> <screenshot-dir>
+//   SECRET=<funded testnet secret key> node scripts/e2e-ledger-settle.cjs <path-to-playwright> <ledger-page-url, e.g. https://weir-omega.vercel.app/ledger> <series> <cover> <screenshot-dir>
 //
 // Testnet only. Never pass a key that holds anything of value.
 const { chromium } = require(process.argv[2]);

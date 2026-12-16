@@ -33,3 +33,14 @@ export function explain(message: string): string {
   if (/insufficient|underfunded|balance/i.test(message)) return "Your account doesn't hold enough for this. Get test USDC first.";
   return message.length > 220 ? `${message.slice(0, 220)}…` : message;
 }
+
+/** Why a series was voided, from the reason code in its void event, said as what happened. */
+const VOID_REASONS: Record<number, string> = {
+  15: "nobody fixed it within 12 hours of its expiry",
+  17: "the oracle had no record for the fixing slot",
+  18: "the oracle repeated one value for over an hour",
+  19: "the second price source had no record for the fixing slot",
+  20: "the two price sources disagreed by more than the series allows",
+};
+
+export const voidReason = (code: number) => VOID_REASONS[code] ?? `the vault refused the fixing (contract error #${code})`;

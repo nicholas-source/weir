@@ -11,6 +11,8 @@ const int = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
 export const usd0 = (v: number) => money0.format(v);
 export const usd2 = (v: number) => money2.format(v);
+/** Money paid or owed, to the cent, never rounded up: $5.9994654 shows as $5.99, not $6.00. */
+export const usd2down = (v: number) => money2.format(Math.floor(v * 100 + 1e-9) / 100);
 /** Exact to the stroop, for payouts a reader can check against the transaction. */
 export const usd7 = (v: number) => `$${v.toFixed(7)}`;
 export const eur = (v: number) => eur0.format(v);

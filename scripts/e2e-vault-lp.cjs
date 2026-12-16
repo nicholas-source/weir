@@ -3,7 +3,7 @@
 // End-to-end: a liquidity provider deposits USDC into the vault from the page and withdraws it
 // again, with a real web wallet (Albedo). The account needs test USDC (buy-page "Get test USDC").
 //
-//   SECRET=<funded testnet secret key> node scripts/e2e-vault-lp.cjs <path-to-playwright> <page-url> <usdc> <screenshot-dir>
+//   SECRET=<funded testnet secret key> node scripts/e2e-vault-lp.cjs <path-to-playwright> <vault-page-url, e.g. https://weir-omega.vercel.app/vault> <usdc> <screenshot-dir>
 //
 // Testnet only. Never pass a key that holds anything of value.
 const { chromium } = require(process.argv[2]);

@@ -6,6 +6,30 @@ type Geo = { w: number; h: number; left: number; histW: number; wallX: number; w
 const DESKTOP: Geo = { w: 640, h: 400, left: 16, histW: 392, wallX: 500, wallW: 46, fs: 13, phone: false };
 const PHONE: Geo = { w: 340, h: 360, left: 4, histW: 172, wallX: 232, wallW: 30, fs: 13, phone: true };
 
+/** Width of a label in the scene's font, estimated from its length (Bricolage averages about 0.52 em). */
+const textW = (s: string, fs: number) => s.length * fs * 0.52;
+
+/** Places each stale run's label: the long form when the run is wide enough, else the short one;
+ *  centred on the run but kept between the history's left edge and "now"; dropped if it would
+ *  overlap the label before it. */
+function staleLabels(runs: [number, number][], X: (t: number) => number, pts: { t: number }[], g: Geo) {
+  const long = "stale: one value for over an hour";
+  const right = X(pts[pts.length - 1].t) - 6;
+  let lastEnd = -Infinity;
+  return runs.map(([a, b]) => {
+    const x0 = X(pts[a].t);
+    const x1 = X(pts[b].t);
+    const w = x1 - x0;
+    const label = w <= 40 ? null : !g.phone && w >= textW(long, g.fs) * 0.8 ? long : "stale";
+    if (!label) return { a, b, label: null, cx: 0 };
+    const half = textW(label, g.fs) / 2;
+    const cx = Math.max(g.left + half, Math.min((x0 + x1) / 2, right - half));
+    if (cx - half < lastEnd + 8) return { a, b, label: null, cx: 0 };
+    lastEnd = cx + half;
+    return { a, b, label, cx };
+  });
+}
+
 /** A: the river in section. Invoice cost is the water; the wall stands at the fixing date with
  *  its crest at the ceiling; the band above the crest is what the vault pays; water spills over. */
 function Drawing({ data: d, index, g }: SceneProps & { g: Geo }) {
@@ -61,13 +85,13 @@ function Drawing({ data: d, index, g }: SceneProps & { g: Geo }) {
       <text x={g.left} y={crestY - 10} fontSize={g.fs} fill="var(--color-spill)" className="font-head">
         {g.phone ? `vault pays, up to ${usd0(d.maxPayout)}` : `the vault pays this band, up to ${usd0(d.maxPayout)}`}
       </text>
-      {/* stale stretches */}
-      {staleRuns(pts).map(([a, b]) => (
+      {/* stale stretches; labels stay inside the history and never overlap each other */}
+      {staleLabels(staleRuns(pts), X, pts, g).map(({ a, b, label, cx }) => (
         <g key={a}>
           <rect x={X(pts[a].t)} y={Y(hi)} width={Math.max(2, X(pts[b].t) - X(pts[a].t))} height={Y(lo) - Y(hi)} fill={`url(#hatch-${id})`} opacity="0.18" />
-          {X(pts[b].t) - X(pts[a].t) > 40 && (
-            <text x={(X(pts[a].t) + X(pts[b].t)) / 2} y={Y(costAt(d, pts[a].price)) - 10} textAnchor="middle" fontSize={g.fs} fill="var(--color-mist)" className="font-head">
-              {g.phone ? "stale" : "stale: one value for over an hour"}
+          {label && (
+            <text x={cx} y={Y(costAt(d, pts[a].price)) - 10} textAnchor="middle" fontSize={g.fs} fill="var(--color-mist)" className="font-head">
+              {label}
             </text>
           )}
         </g>

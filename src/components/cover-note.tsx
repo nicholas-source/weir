@@ -1,4 +1,4 @@
-import { stamp, usd2, usd7, eur, rate, short } from "@/lib/format";
+import { stamp, usd2, usd2down, usd7, eur, rate, short } from "@/lib/format";
 import { coverKey, fingerprint, noteId as toNoteId } from "@/lib/seed";
 import type { Snapshot } from "@/lib/snapshot";
 
@@ -60,9 +60,9 @@ const STATES = ["Funded", "Fixed", "Paid", "Void · refunded"] as const;
 
 /** What the seal states, by the cover's state: the money locked, owed, paid or refunded. */
 function sealFor(r: NoteData, state: string) {
-  if (state === "Void · refunded") return { amount: usd2(r.premium), word: "refunded", label: `VOID · ${usd7(r.premium)} PREMIUM REFUNDED` };
-  if (state === "Paid") return { amount: usd2(r.payout ?? 0), word: "paid", label: `PAID · ${usd7(r.payout ?? 0)} FROM THE VAULT` };
-  if (state === "Fixed") return { amount: usd2(r.payout ?? 0), word: "owed", label: `FIXED · ${usd7(r.payout ?? 0)} OWED BY THE VAULT` };
+  if (state === "Void · refunded") return { amount: usd2down(r.premium), word: r.claimed ? "refunded" : "refundable", label: `VOID · ${usd7(r.premium)} PREMIUM REFUNDED` };
+  if (state === "Paid") return { amount: usd2down(r.payout ?? 0), word: "paid", label: `PAID · ${usd7(r.payout ?? 0)} FROM THE VAULT` };
+  if (state === "Fixed") return { amount: usd2down(r.payout ?? 0), word: "owed", label: `FIXED · ${usd7(r.payout ?? 0)} OWED BY THE VAULT` };
   return { amount: usd2(r.maxPayout), word: "locked", label: `FUNDED · ${usd7(r.maxPayout)} LOCKED IN THE VAULT` };
 }
 
@@ -83,7 +83,8 @@ export type NoteData = {
 };
 
 /** A cover from the vault, printed from its own terms. Pure: renders on the server or in the browser. */
-export function CoverNoteView({ r, footer }: { r: NoteData; footer?: React.ReactNode }) {
+export function CoverNoteView({ r, footer, level = 3 }: { r: NoteData; footer?: React.ReactNode; level?: 2 | 3 }) {
+  const Title = level === 2 ? "h2" : "h3";
   const seed = coverKey(r.vault, r.cover, r.series, r.strike, r.ceiling, r.expiry, r.notional);
   const id = toNoteId(fingerprint(seed));
   const state = r.status === "Void" ? "Void · refunded" : r.status === "Fixed" ? (r.claimed ? "Paid" : "Fixed") : "Funded";
@@ -106,17 +107,17 @@ export function CoverNoteView({ r, footer }: { r: NoteData; footer?: React.React
         <span>Cover note · EUR/USD</span>
         <code className="font-code normal-case tracking-normal">No. {id}</code>
       </div>
-      <h3 className="mt-2 max-w-[24ch] font-read text-note-title font-semibold">
+      <Title className="mt-2 max-w-[24ch] font-read text-note-title font-semibold">
         Protection on {eur(r.notional)} from {rate(r.strike)} to {rate(r.ceiling)}
-      </h3>
+      </Title>
       <div className="mt-4 grid items-end gap-5 sm:grid-cols-[minmax(0,1fr)_auto]">
         <dl className="grid grid-cols-[minmax(7.5rem,auto)_1fr] tabular-nums">
           {[
-            ["Fixed at", stamp(r.expiry)],
-            ["Fixing", r.fixingPrice != null ? r.fixingPrice.toFixed(8) : "—"],
+            [r.status === "Fixed" ? "Fixed at" : r.status === "Void" ? "Fixing slot" : "Fixes at", stamp(r.expiry)],
+            ["Fixing", r.fixingPrice != null ? r.fixingPrice.toFixed(8) : r.status === "Void" ? "refused" : "—"],
             ["Premium paid", usd7(r.premium)],
             ["Most it pays", usd2(r.maxPayout)],
-            ["Paid out", r.payout != null ? usd7(r.payout) : "—"],
+            [r.status === "Void" ? "Refunded" : "Paid out", r.payout != null && r.claimed ? usd7(r.payout) : "—"],
           ].map(([k, v]) => (
             <div key={k} className="contents">
               <dt className="border-b border-[oklch(0.86_0.02_85)] py-2 text-ink-soft">{k}</dt>
@@ -146,8 +147,10 @@ export function CoverNoteView({ r, footer }: { r: NoteData; footer?: React.React
         </a>
         , read from Stellar testnet.{" "}
         {r.fixingPrice != null
-          ? `The fixing is the Reflector record for ${stamp(r.expiry)}; the payout is ${eur(r.notional)} × (${r.fixingPrice.toFixed(8)} − ${rate(r.strike)}).`
-          : `It fixes from the Reflector record for ${stamp(r.expiry)}.`}
+          ? `The fixing is the Reflector record for ${stamp(r.expiry)}; the payout is ${eur(r.notional)} × (${Math.min(r.fixingPrice, r.ceiling).toFixed(8)} − ${rate(r.strike)}).`
+          : r.status === "Void"
+            ? `The vault refused the Reflector record for ${stamp(r.expiry)}, so the series is void and the premium ${r.claimed ? "was refunded" : "can be refunded"} in full.`
+            : `It fixes from the Reflector record for ${stamp(r.expiry)}.`}
       </p>
       {footer}
     </article>

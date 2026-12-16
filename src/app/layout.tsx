@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, IBM_Plex_Mono, Newsreader } from "next/font/google";
+import { WalletProvider } from "@/components/wallet-context";
 import site from "@/lib/site.json";
 import "./globals.css";
 
@@ -38,7 +39,10 @@ export const viewport: Viewport = { themeColor: site.themeColor };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${head.variable} ${read.variable} ${code.variable}`}>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        {/* One wallet connection across every page: buying, settling and funding share it. */}
+        <WalletProvider>{children}</WalletProvider>
+      </body>
     </html>
   );
 }

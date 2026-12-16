@@ -1,97 +1,77 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { precheck, readCover, readSeries, readSeriesCount, type Cover, type Series } from "@/lib/chain";
-import { explain } from "@/lib/errors";
-import { rate, short, stamp, usd2, usd7 } from "@/lib/format";
+import { eventFor, loadBook, seriesState, type Book, type CoverView, type SeriesView } from "@/lib/book";
+import { precheck } from "@/lib/chain";
+import { explain, voidReason } from "@/lib/errors";
+import { eur, rate, short, stamp, usd2, usd7 } from "@/lib/format";
+import { TxLink } from "./tx-link";
 import { WalletPicker, useWallet } from "./wallet-context";
 
-const UNIT = 1e7;
-const PX = 1e14;
-const FIX_WINDOW = 12 * 3600;
+/** For an expired open series: whether a fix would pass, and if not, why, and whether a void would. */
+type Check = { fix: true } | { fix: false; reason: string; canVoid: boolean };
 
-type Row = {
-  id: number;
-  s: Series;
-  covers: { id: number; c: Cover }[];
-  /** For an expired open series: whether fix would succeed, and if not, why, and whether void would. */
-  check?: { fix: true } | { fix: false; reason: string; canVoid: boolean };
+const STATE_WORDS: Record<ReturnType<typeof seriesState>, string> = {
+  selling: "Selling cover",
+  closed: "Sales closed; fixes at expiry",
+  awaiting: "Expired; awaiting its fixing",
+  lapsed: "Fix window closed; can only be voided",
+  fixed: "Fixed",
+  void: "Void",
 };
 
-function stateOf(r: Row, now: number): string {
-  const st = r.s.status[0];
-  if (st === "Fixed") return `Fixed at ${(Number(r.s.fixing_price) / PX).toFixed(8)}`;
-  if (st === "Void") return "Void · premiums refundable";
-  const exp = Number(r.s.terms.expiry);
-  if (now < exp) return "Selling cover";
-  return now > exp + FIX_WINDOW ? "Fix window closed" : "Awaiting its fixing";
-}
-
-/** Every series in the vault, in the notation of a tide table: what fixes when, at what, and who is
- *  owed. Fixing, voiding and claiming are open to anyone, as in the contract. */
-export function FixingLedger() {
+/** Every series in the vault, grouped by what it needs: settling first, then on sale, then the
+ *  settled record. Fixing, voiding and paying are open to anyone, as in the contract. */
+export function FixingLedger({ initial }: { initial: Book }) {
   const { address, loadWallets } = useWallet();
-  const [rows, setRows] = useState<Row[] | null>(null);
-  // Set from the same moment the chain was read; nothing time-dependent renders before then.
-  const [now, setNow] = useState(0);
+  const [book, setBook] = useState(initial);
+  const [checks, setChecks] = useState<Record<number, Check>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string; hash?: string } | null>(null);
   const [wantWallet, setWantWallet] = useState(false);
+  const now = book.readAt;
 
-  const load = useCallback(async () => {
-    const t = Math.floor(Date.now() / 1000);
-    const count = (await readSeriesCount()).value;
-    const series = await Promise.all(Array.from({ length: count }, (_, i) => readSeries(i).then((r) => r.value)));
-    const covers: { id: number; c: Cover }[] = [];
-    for (let i = 0; i < 500; i++) {
-      try {
-        covers.push({ id: i, c: (await readCover(i)).value });
-      } catch {
-        break;
-      }
-    }
-    const out: Row[] = await Promise.all(
-      series.map(async (s, id) => {
-        const row: Row = { id, s, covers: covers.filter((x) => x.c.series === id) };
-        if (s.status[0] === "Open" && t >= Number(s.terms.expiry)) {
-          try {
-            await precheck("fix", id);
-            row.check = { fix: true };
-          } catch (e) {
-            const reason = explain(e instanceof Error ? e.message : String(e));
-            const canVoid = await precheck("void", id).then(
-              () => true,
-              () => false,
-            );
-            row.check = { fix: false, reason, canVoid };
-          }
-        }
-        return row;
-      }),
-    );
-    return { rows: out.reverse(), t };
+  // Live state after an action: contract reads only; the settlement history keeps what the server read.
+  const refresh = useCallback(async () => {
+    const live = await loadBook({ withEvents: false });
+    setBook((b) => ({ ...live, events: b.events }));
   }, []);
 
-  const refresh = useCallback(async () => {
-    const r = await load();
-    setRows(r.rows);
-    setNow(r.t);
-  }, [load]);
-
+  // The server's read can be a minute old; re-read the chain once on arrival.
   useEffect(() => {
     let live = true;
-    load()
-      .then((r) => {
-        if (live) {
-          setRows(r.rows);
-          setNow(r.t);
-        }
-      })
-      .catch((e) => live && setNotice({ kind: "err", text: explain(e instanceof Error ? e.message : String(e)) }));
+    loadBook({ withEvents: false })
+      .then((fresh) => live && setBook((b) => ({ ...fresh, events: b.events })))
+      .catch(() => {});
     return () => {
       live = false;
     };
-  }, [load]);
+  }, []);
+
+  // Whether each expired, open series would be fixed or refused, asked of the contract itself.
+  useEffect(() => {
+    let live = true;
+    const due = book.series.filter((s) => s.status === "Open" && book.readAt >= s.expiry);
+    Promise.all(
+      due.map(async (s): Promise<[number, Check]> => {
+        try {
+          await precheck("fix", s.id);
+          return [s.id, { fix: true }];
+        } catch (e) {
+          const reason = explain(e instanceof Error ? e.message : String(e));
+          const canVoid = await precheck("void", s.id).then(
+            () => true,
+            () => false,
+          );
+          return [s.id, { fix: false, reason, canVoid }];
+        }
+      }),
+    ).then((r) => live && setChecks(Object.fromEntries(r)));
+    return () => {
+      live = false;
+    };
+  }, [book]);
 
   const act = async (label: string, run: (addr: string) => Promise<{ hash: string }>, done: string) => {
     if (!address) {
@@ -106,7 +86,7 @@ export function FixingLedger() {
       setNotice({ kind: "ok", text: done, hash });
       await refresh();
     } catch (e) {
-      setNotice({ kind: "err", text: e instanceof Error ? e.message : String(e) });
+      setNotice({ kind: "err", text: explain(e instanceof Error ? e.message : String(e)) });
     } finally {
       setBusy(null);
     }
@@ -123,108 +103,193 @@ export function FixingLedger() {
       refund ? `Cover ${cover}: premium refunded to its owner.` : `Cover ${cover}: paid to its owner.`,
     );
 
+  const coversOf = (s: SeriesView) => book.covers.filter((c) => c.series === s.id);
+  const unsettled = (s: SeriesView) => s.status !== "Open" && coversOf(s).some((c) => !c.claimed && c.owed != null);
+  const groups = [
+    {
+      key: "due",
+      title: "Needs settling",
+      note: "Expired, or fixed with covers still to pay. Anyone can send these; the money goes to the cover's owner.",
+      rows: book.series.filter((s) => (s.status === "Open" && now >= s.expiry) || unsettled(s)),
+    },
+    {
+      key: "selling",
+      title: "On sale",
+      note: null,
+      rows: book.series.filter((s) => s.status === "Open" && now < s.expiry),
+    },
+    {
+      key: "settled",
+      title: "Settled",
+      note: "Every cover paid or refunded. The transactions are on testnet.",
+      rows: book.series.filter((s) => s.status !== "Open" && !unsettled(s)).reverse(),
+    },
+  ].filter((g) => g.rows.length > 0);
+
   const button =
     "min-h-11 rounded-lg border border-foam px-4 font-head text-small font-bold text-foam disabled:opacity-50 hover:bg-[oklch(0.33_0.035_200)]";
 
   return (
-    <section aria-labelledby="ledger-h" className="border-t border-rule pt-[clamp(2rem,5vw,4rem)] pb-[clamp(2rem,4vw,3rem)]">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id="ledger-h" className="font-head text-h2 font-bold tracking-[-0.02em]">
-          The fixing ledger
-        </h2>
-        <p className="max-w-[52ch] text-small text-mist">
-          Every series in the vault. Anyone can fix one from its oracle record after expiry, void it when the record is refused, and pay
-          out its covers. The vault decides; this page only asks.
-        </p>
-      </div>
-
+    <div>
       {wantWallet && !address && (
-        <div className="mt-5 rounded-2xl border border-rule bg-river-raised p-4 sm:p-5">
+        <div className="mb-5 rounded-2xl border border-rule bg-river-raised p-4 sm:p-5">
           <WalletPicker label="Connect a testnet wallet to send this" />
         </div>
       )}
 
-      <div aria-live="polite" className="mt-4 min-h-6 text-small">
+      <div aria-live="polite" className="min-h-6 text-small">
         {busy && <p className="text-mist">{busy}</p>}
         {notice && (
           <p className={notice.kind === "ok" ? "text-foam" : "text-spill"}>
-            {notice.text}{" "}
-            {notice.hash && (
-              <a className="underline underline-offset-4" href={`https://stellar.expert/explorer/testnet/tx/${notice.hash}`}>
-                {notice.hash.slice(0, 8)}…
-              </a>
-            )}
+            {notice.text} {notice.hash && <TxLink hash={notice.hash} />}
           </p>
         )}
       </div>
 
-      {!rows && <p className="mt-4 text-mist">Reading the vault&rsquo;s series from testnet…</p>}
-      {rows && (
-        <ol className="mt-4 grid gap-3">
-          {rows.map((r) => {
-            const t = r.s.terms;
-            const status = r.s.status[0];
-            const kind = t.kind[0] === "Call" ? "call" : "put";
-            return (
-              <li key={r.id} className="rounded-2xl border border-rule p-4 sm:p-5">
-                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-                  <div>
-                    <p className="font-head text-label font-semibold tracking-[0.06em] text-dim uppercase">
-                      Series {r.id} · EUR/USD {kind} · {t.guard[0] === "Reflector" ? `guarded by ${t.guard[1]?.asset[1]} within ${t.guard[1]?.max_divergence_bps} bp` : "no second source"}
-                    </p>
-                    <p className="mt-1 font-head text-[1.15rem] font-bold tabular-nums">
-                      {rate(Number(t.strike) / PX)} → {rate(Number(t.bound) / PX)} · fixes {stamp(Number(t.expiry))}
-                    </p>
-                    <p className="mt-1 text-mist">
-                      {stateOf(r, now)} · {r.covers.length} {r.covers.length === 1 ? "cover" : "covers"}, €{(Number(r.s.sold) / UNIT).toLocaleString("en-US")} sold
-                    </p>
-                    {r.check && !r.check.fix && <p className="mt-2 text-small text-spill">The vault refuses to fix: {r.check.reason}</p>}
-                  </div>
-                  <div className="flex flex-wrap gap-2 sm:justify-end">
-                    {status === "Open" && r.check?.fix && (
-                      <button type="button" disabled={busy !== null} onClick={() => fix(r.id)} className={button}>
-                        Fix from the oracle record
-                      </button>
-                    )}
-                    {status === "Open" && r.check && !r.check.fix && r.check.canVoid && (
-                      <button type="button" disabled={busy !== null} onClick={() => voidIt(r.id)} className={button}>
-                        Void and refund premiums
-                      </button>
-                    )}
-                  </div>
-                </div>
-                {r.covers.length > 0 && (
-                  <ul className="mt-3 grid gap-1 border-t border-rule pt-3 text-small">
-                    {r.covers.map(({ id, c }) => {
-                      const owed =
-                        status === "Fixed"
-                          ? Math.min(Number((c.notional * r.s.payout_per_unit) / BigInt("1000000000000000000")) / UNIT, Number(c.max_payout) / UNIT)
-                          : status === "Void"
-                            ? Number(c.premium) / UNIT
-                            : null;
-                      return (
-                        <li key={id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                          <span className="tabular-nums text-mist">
-                            Cover {id} · <span className="font-code">{short(c.owner)}</span> · €{(Number(c.notional) / UNIT).toLocaleString("en-US")} · premium{" "}
-                            {usd2(Number(c.premium) / UNIT)}
-                            {owed != null && <> · {status === "Void" ? "refund" : "payout"} {usd7(owed)}</>}
-                            {c.claimed && " · settled"}
+      {groups.map((g) => (
+        <section key={g.key} aria-labelledby={`group-${g.key}`} className="mt-6 first:mt-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h2 id={`group-${g.key}`} className="font-head text-label font-semibold tracking-[0.08em] text-dim uppercase">
+              {g.title} · {g.rows.length}
+            </h2>
+            {g.note && <p className="max-w-[60ch] text-small text-dim">{g.note}</p>}
+          </div>
+          <ol className="mt-3 grid gap-3">
+            {g.rows.map((s) => {
+              const st = seriesState(s, now);
+              const check = checks[s.id];
+              const fixed = eventFor(book, "fixed", { series: s.id });
+              const voided = eventFor(book, "voided", { series: s.id });
+              const covers = coversOf(s);
+              return (
+                <li key={s.id} id={`series-${s.id}`} className="scroll-mt-6 rounded-2xl border border-rule p-4 sm:p-5">
+                  <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+                    <div>
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-head text-label font-semibold tracking-[0.06em] text-dim uppercase">
+                        <span>
+                          Series {s.id} · EUR/USD {s.kind} · {s.guard ? `guarded by ${s.guard.symbol} within ${s.guard.bps} bp` : "no second source"}
+                        </span>
+                        {!s.isPublic && (
+                          <span className="rounded-[3px] border border-rule px-1.5 py-0.5 tracking-[0.04em] text-mist normal-case">
+                            test series
                           </span>
-                          {owed != null && !c.claimed && (
-                            <button type="button" disabled={busy !== null} onClick={() => claim(id, status === "Void")} className={button}>
-                              {status === "Void" ? "Refund the premium" : owed > 0 ? `Pay ${usd2(owed)}` : "Close (pays nothing)"}
-                            </button>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+                        )}
+                      </p>
+                      <p className="mt-1 font-head text-[1.15rem] font-bold tabular-nums">
+                        {rate(s.strike)} → {rate(s.ceiling)} · fixes {stamp(s.expiry)}
+                      </p>
+                      <p className="mt-1 text-mist">
+                        {st === "fixed" && s.fixingPrice != null ? (
+                          <>
+                            Fixed at <b className="font-semibold text-foam tabular-nums">{s.fixingPrice.toFixed(8)}</b>, the Reflector record for that slot
+                            {fixed?.tx && (
+                              <>
+                                {" "}
+                                · <TxLink hash={fixed.tx} label="fix" />
+                              </>
+                            )}
+                          </>
+                        ) : st === "void" ? (
+                          <>
+                            Void: {voided?.reason != null ? voidReason(voided.reason) : "the vault refused the fixing"}. Premiums refunded in full
+                            {voided?.tx && (
+                              <>
+                                {" "}
+                                · <TxLink hash={voided.tx} label="void" />
+                              </>
+                            )}
+                          </>
+                        ) : (
+                          STATE_WORDS[st]
+                        )}
+                      </p>
+                      <p className="mt-1 text-small text-dim">
+                        {covers.length} {covers.length === 1 ? "cover" : "covers"}, {eur(s.sold)} sold
+                        {!s.isPublic && " · short expiry, created by this project to exercise settlement"}
+                      </p>
+                      {check && !check.fix && (
+                        <p className="mt-2 text-small text-spill">
+                          <b className="font-semibold">Refused.</b> {check.reason}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-2 sm:justify-end">
+                      {s.status === "Open" && check?.fix && (
+                        <button type="button" disabled={busy !== null} onClick={() => fix(s.id)} className={button}>
+                          Fix from the oracle record
+                        </button>
+                      )}
+                      {s.status === "Open" && check && !check.fix && check.canVoid && (
+                        <button type="button" disabled={busy !== null} onClick={() => voidIt(s.id)} className={button}>
+                          Void and refund premiums
+                        </button>
+                      )}
+                      {st === "selling" && s.isPublic && (
+                        <Link href="/" className={`${button} inline-flex items-center no-underline`}>
+                          Buy cover on this series
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                  {covers.length > 0 && (
+                    <ul className="mt-3 grid gap-1.5 border-t border-rule pt-3 text-small">
+                      {covers.map((c) => (
+                        <CoverRow key={c.id} c={c} s={s} book={book} busy={busy !== null} onClaim={claim} button={button} />
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function CoverRow({
+  c,
+  s,
+  book,
+  busy,
+  onClaim,
+  button,
+}: {
+  c: CoverView;
+  s: SeriesView;
+  book: Book;
+  busy: boolean;
+  onClaim: (cover: number, refund: boolean) => void;
+  button: string;
+}) {
+  const claimed = eventFor(book, "claimed", { cover: c.id });
+  const refund = s.status === "Void";
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <span className="tabular-nums text-mist">
+        <Link href={`/cover/${c.id}`} className="font-semibold text-foam underline decoration-rule underline-offset-4 hover:decoration-mist">
+          Cover {c.id}
+        </Link>{" "}
+        · <span className="font-code">{short(c.owner)}</span> · {eur(c.notional)} · premium {usd2(c.premium)}
+        {c.owed != null && (
+          <>
+            {" "}
+            · {c.claimed ? (refund ? "refunded" : "paid") : refund ? "refund due" : "owed"} {usd7(c.owed)}
+          </>
+        )}
+        {claimed?.tx && (
+          <>
+            {" "}
+            · <TxLink hash={claimed.tx} />
+          </>
+        )}
+      </span>
+      {c.owed != null && !c.claimed && (
+        <button type="button" disabled={busy} onClick={() => onClaim(c.id, refund)} className={button}>
+          {refund ? "Refund the premium" : c.owed > 0 ? `Pay ${usd2(c.owed)}` : "Close (pays nothing)"}
+        </button>
       )}
-    </section>
+    </li>
   );
 }

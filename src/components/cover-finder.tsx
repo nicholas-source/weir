@@ -1,0 +1,112 @@
+"use client";
+
+import { StrKey } from "@stellar/stellar-sdk";
+import Link from "next/link";
+import { useState } from "react";
+import type { Book } from "@/lib/book";
+import { short } from "@/lib/format";
+import { CoverList } from "./cover-list";
+import { WalletPicker, useWallet } from "./wallet-context";
+
+/** Finds the covers an account owns: the connected wallet's, or any address pasted in. */
+export function CoverFinder({ book }: { book: Book }) {
+  const { address, loadWallets } = useWallet();
+  const [typed, setTyped] = useState("");
+  const [looked, setLooked] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [want, setWant] = useState(false);
+  const owner = looked ?? address;
+  const mine = owner ? book.covers.filter((c) => c.owner === owner).reverse() : [];
+
+  const look = (e: React.FormEvent) => {
+    e.preventDefault();
+    const a = typed.trim().toUpperCase();
+    if (!StrKey.isValidEd25519PublicKey(a)) {
+      setError("That isn't a Stellar account address. It starts with G and is 56 characters long.");
+      return;
+    }
+    setError(null);
+    setLooked(a);
+  };
+
+  return (
+    <div className="rounded-2xl border border-rule p-4 sm:p-5">
+      <div className="grid gap-5 lg:grid-cols-2 lg:gap-8">
+        <div>
+          <h2 className="font-head text-ask font-semibold">With the wallet you bought with</h2>
+          {address ? (
+            <p className="mt-2 text-small text-mist">
+              Connected as <span className="font-code">{short(address)}</span>.{" "}
+              {looked && (
+                <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setLooked(null)}>
+                  Show this wallet&rsquo;s covers
+                </button>
+              )}
+            </p>
+          ) : want ? (
+            <div className="mt-3">
+              <WalletPicker label="Choose a testnet wallet" />
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={async () => {
+                setWant(true);
+                await loadWallets();
+              }}
+              className="mt-3 min-h-12 rounded-xl border border-foam px-5 font-head font-bold text-foam"
+            >
+              Connect a wallet
+            </button>
+          )}
+        </div>
+        <form onSubmit={look} noValidate>
+          <label htmlFor="owner" className="font-head text-ask font-semibold">
+            Or with any account address
+          </label>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <input
+              id="owner"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder="G…"
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "owner-error" : undefined}
+              className="min-h-12 min-w-0 flex-1 rounded-lg border border-rule bg-river px-3 font-code text-small text-foam"
+            />
+            <button type="submit" className="min-h-12 rounded-xl bg-crest px-5 font-head font-bold text-[oklch(0.2_0.04_35)]">
+              Find covers
+            </button>
+          </div>
+          {error && (
+            <p id="owner-error" className="mt-2 text-small text-spill">
+              {error}
+            </p>
+          )}
+        </form>
+      </div>
+
+      {owner && (
+        <div className="mt-6 border-t border-rule pt-5" aria-live="polite">
+          <h2 className="font-head text-label font-semibold tracking-[0.08em] text-dim uppercase">
+            Covers owned by <span className="font-code normal-case tracking-normal">{short(owner)}</span> · {mine.length}
+          </h2>
+          {mine.length > 0 ? (
+            <div className="mt-3">
+              <CoverList covers={mine} series={book.series} showOwner={false} />
+            </div>
+          ) : (
+            <p className="mt-3 text-mist">
+              This account hasn&rsquo;t bought cover from this vault.{" "}
+              <Link href="/" className="font-semibold text-foam underline underline-offset-4">
+                Buy cover on an invoice
+              </Link>
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
