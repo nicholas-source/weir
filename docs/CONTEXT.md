@@ -10,7 +10,7 @@ Verified facts about everything this project depends on. Each entry says how it 
 | Weir vault (testnet) | Contract | `CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK` (WASM sha256 `e83873dc5a50fc68…`) | `deployments/testnet.json` | stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK | 2026-12-14, E-007 |
 | Vercel | Hosting | Project `weir` | Production: `https://weir-omega.vercel.app` | Vercel dashboard | 2026-12-14, E-001 |
 
-Testnet resets: Stellar's network docs say no more resets are scheduled for 2026, and resets are announced at least two weeks ahead (read 2026-12-12). Every cited transaction is still captured in `docs/evidence/`.
+Testnet resets: Stellar's network docs say no more resets are scheduled for 2026, none has been announced for 2027, and resets are announced at least two weeks ahead (read 2026-12-12, re-read 2026-12-16). Every cited transaction is still captured in `docs/evidence/`.
 
 ## SDKs and tools
 

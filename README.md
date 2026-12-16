@@ -96,6 +96,7 @@ Buy from the page with a Stellar wallet on testnet (Varial, xBull, Albedo, LOBST
 ## Limits
 
 - **Testnet only, and not audited.** The vault's liquidity (21,000 USDC) is seeded by this project ([E-010](docs/EVIDENCE.md)).
+- **Testnet can be reset.** None is scheduled: Stellar's [network docs](https://developers.stellar.org/docs/networks) (read 2026-12-16) list no more resets in 2026 and none announced for 2027, with at least two weeks' notice. Every transaction cited here is captured in [`docs/evidence/`](docs/evidence) so the proof outlives a reset.
 - **Testnet price feeds are imperfect.** Reflector's testnet fiat EUR held one value overnight and updates coarsely in the evening ([E-002](docs/evidence/E-002-reflector-fx-feed-2026-12-14.txt), [E-008](docs/evidence/E-008-eur-evening-testnet-vs-mainnet.txt)); Weir refuses to fix on such a record, which is why fixings are set in trading hours.
 - **The guard limit is provisional.** The public series checks EURC within 30 bp, set from a handful of readings. On 2026-12-16 EURC sat 30.1 bp below fiat EUR at a fixing, so the short test series that proved the payout used 50 bp, labelled on the ledger ([D-017](docs/DECISIONS.md)). A Chainlink guard is not built.
 - **Transaction links come from an indexer.** Testnet RPC keeps contract events for about seven days, so the pages read the vault's event history from stellar.expert and find each transaction through Horizon. If that indexer is down, every page still renders from contract reads, without the links.
