@@ -25,7 +25,7 @@ async function find(idParam: string): Promise<{ book: Book; c: CoverView; s: Ser
   return { book, c, s: book.series[c.series] };
 }
 
-export async function generateMetadata({ params }: PageProps<"/cover/[id]">): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const f = await find(id);
   if (!f) return { title: "No such cover · Weir" };
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: PageProps<"/cover/[id]">): Pr
   };
 }
 
-export default async function CoverPage({ params }: PageProps<"/cover/[id]">) {
+export default async function CoverPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const f = await find(id);
   if (!f) notFound();
