@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Tokens: the only place raw values live (DESIGN-RULES.md, sections 7-9).
+ * Tokens: the only place raw values live.
  * The world is D-009: a river at a weir. The ground is the river; text is foam; the ceiling is
  * the crest; what the vault pays is the spill; the receipt is paper and ink with a seal.
  * One theme, chosen for the product (D-013): the first screen is a night river, the receipt is paper.

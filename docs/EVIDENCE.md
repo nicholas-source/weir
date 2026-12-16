@@ -1,36 +1,6 @@
 # Evidence
 
-Every public claim, and the proof behind it. Proofs are append-only. Claims are re-checked against live state before anything is published.
-
-## Claims
-
-Checked 2026-12-14 against live state (`npm run verify`: all checks passed; the ECB API re-read for C-2).
-
-| # | Claim (verbatim or as it appears) | Appears in | Proof | Status | Checked |
-| --- | --- | --- | --- | --- | --- |
-| C-1 | FX protection for stablecoin invoices: fully funded the moment it's sold, paid at a price neither side can move. | Repo description, first screen h1, README subtitle, form, video close | "Fully funded": a buy locks the full maximum payout in the same transaction (E-005, E-007 buy). "Neither side can move": the fixing is the oracle record for the expiry slot only, the same at any call time (E-006), equal to the oracle's own record (E-007, `npm run verify`). Break test: "the vault chose the oracle" — true, so the claim is about moving the price, not picking the source; the oracle and terms are fixed at creation and shown before purchase (D-003) | verified | 2026-12-14 |
-| C-2 | In 2025 that same invoice cost $50,990 on 13 January and $59,185 on 17 September at the ECB's reference rates (1.0198 and 1.1837) | README, first screen ("by September") | ECB data API `EXR/D.USD.EUR.SP00.A`, both dates re-read 2026-12-14; €50,000 × rate | verified | 2026-12-14 |
-| C-3 | FX providers sell forward contracts for this | README | Bibby Trading Places 2025, p3 ("using forward contracts to buy or sell currency at a fixed rate") | verified | 2026-12-14 |
-| C-4 | On Stellar, no live product sells it onchain | README | Stellar ecosystem project list (957 projects) and saturation scan, 2026-12-12; GitHub scan since 2026-11-25, 2026-12-14: none. Lower bound: private repos are not visible | qualified: "as of 2026-12-14, on public sources" | 2026-12-14 |
-| C-5 | Buying locks the cover's full maximum payout in the vault, in the same transaction | README, first screen ("locked the moment you buy") | E-005 tests; E-007 buy tx | verified | 2026-12-14 |
-| C-6 | Liquidity providers cannot withdraw locked collateral; a buy the vault cannot fund in full is refused | README | E-004 property test; E-005 `a_buy_the_vault_cannot_fully_fund_is_refused` | verified | 2026-12-14 |
-| C-7 | The contract reads the oracle's record for that exact five-minute slot, nothing else; it refuses a missing record, a frozen feed and a disagreeing second source; then the series is void and every premium is refunded | README | E-006 (11 settlement tests, mutation-checked); D-011 | verified | 2026-12-14 |
-| C-8 | The round trip's five steps, amounts and transactions | README | E-007 (RPC records); `npm run verify` recomputes the payout | verified | 2026-12-14 |
-| C-9 | A quote costs 3.6 million CPU instructions (0.91%) and a fix 8.1 million (2.0%) | README | E-007 (network simulation of the deployed WASM) | verified | 2026-12-14 |
-| C-10 | Pricing within 2.7 × 10⁻¹¹ of a double-precision reference on 136 cases | README | E-005 | verified | 2026-12-14 |
-| C-11 | Your €50,000 invoice, due Fri 15 Jan, costs at most $54,259 | First screen | Live quote on series 1 (re-read every five minutes): 50,000 × 1.0808 + premium; `npm run verify` prints the quote | qualified: "as long as EUR/USD fixes at or below 1.1008" is on the page beside it; the figure moves with the live premium | 2026-12-14 |
-| C-12 | This one is real: bought, fixed and paid on testnet | First screen | E-007; the cover note reads cover 0 from the chain | verified | 2026-12-14 |
-| C-13 | Volatility 6% (set by the vault from the 5.45% 90-day realised volatility of the ECB rate) | README, first screen | D-013 (64 ECB fixings, 2026-09-16 to 2026-12-14) | verified | 2026-12-14 |
-| C-14 | Reflector's testnet fiat EUR held one value overnight and updates coarsely in the evening | README | E-002, E-008 | verified | 2026-12-14 |
-| C-15 | 35 tests: vault invariants, pricing against the reference, settlement | README | CI `contracts` job; `cargo test` | verified | 2026-12-14 |
-| C-16 | The refusal, on a real oracle fault: the vault refused series 2's fixing as Frozen; the series was voided and the premium refunded to the cover's owner | README | E-011 (frozen records, void and refund transactions, credited account) | verified | 2026-12-14 |
-| C-17 | Buying cover locks the most it can pay, in the same transaction, in a USDC vault on Stellar | First screen ("How a cover holds"), vault page | E-005 (tests), E-007 and E-009 (locked rose by the maximum payout plus the premium in the buy transaction) | verified | 2026-12-16 |
-| C-18 | Anyone can submit it; the payout goes only to the owner | First screen, cover page, ledger | E-011 (void and refund by a non-owner), E-013 (fix and payment by a non-owner; credited the owner) | verified | 2026-12-16 |
-| C-19 | If the feed is frozen or a second source disagrees, the vault won't fix. The series is voided and every premium refunded | First screen, ledger | E-006 (frozen and diverging guard tests), E-011 (real frozen-feed refusal, premium refunded) | verified | 2026-12-16 |
-| C-20 | On Mon 14 Dec, series 2 was refused because the oracle repeated one value for over an hour | First screen, ledger, cover 4 | The vault's `series_voided` event for series 2, reason 18 (E-011; read live from the event history) | verified | 2026-12-16 |
-| C-21 | Whoever opens it sees this cover as the chain records it, every transaction linked | Cover page | The page reads the cover and its series from the vault contract and its transactions from the vault's event history (D-018); every hash links to the explorer | verified | 2026-12-16 |
-| C-22 | Weir runs on Stellar testnet only. The contract is unaudited, and the vault's liquidity is seeded by this project | Footer, every page | Deployment on testnet only (CONTEXT); no audit was commissioned; E-010 (the project's 20,000 USDC deposit) | verified | 2026-12-16 |
-| C-23 | Every figure about the vault, its series and its covers is read from the chain or the oracle, never typed in | Footer, every page | `src/lib/book.ts`, `src/lib/snapshot.ts`, `src/lib/chain.ts`: every such value is a contract simulation, a Reflector read or a vault event; build rule 1 | verified | 2026-12-16 |
+Every proof behind Weir, in the order it was made: what was run, what it showed, and where the raw capture lives in `docs/evidence/`. Transaction hashes open on the Stellar testnet explorer.
 
 ## Proofs
 

@@ -40,7 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Strategy, research, film and audits stay private
+# Local working files
 /internal/
 /ui-audit/
 .env*
