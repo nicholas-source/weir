@@ -2,12 +2,17 @@
 
 import { useState } from "react";
 import { hm, short, stamp, usd0 } from "@/lib/format";
+import { useQuote } from "./quote-context";
 import type { SceneData } from "./scene/common";
 import { RibbonScene } from "./scene/ribbon";
 import { SectionScene } from "./scene/section";
 import { StaffScene } from "./scene/staff";
 
 export type Variant = "section" | "staff" | "ribbon";
+
+/** €50k, €1.2M, €900: the amount the scene is drawn for, short enough for its caption. */
+const compactEur = (n: number) =>
+  n >= 1e6 ? `€${+(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `€${+(n / 1e3).toFixed(1)}k` : `€${n}`;
 
 const SCENES = { section: SectionScene, staff: StaffScene, ribbon: RibbonScene } as const;
 
@@ -26,6 +31,12 @@ export function SignatureLive({
   readAt: string;
   ledger: number;
 }) {
+  // On the first screen the visitor sets the invoice amount; the scene follows the vault's quote for it.
+  const live = useQuote();
+  if (live) {
+    const lq = live.quote;
+    data = { ...data, notional: lq.notional, premium: lq.premium, maxPayout: lq.maxPayout, maxCost: lq.notional * data.strike + lq.premium };
+  }
   const last = data.history.length - 1;
   const [index, setIndex] = useState(last);
   const p = data.history[index];
@@ -41,7 +52,7 @@ export function SignatureLive({
     >
       <figcaption className="flex items-baseline justify-between gap-4 font-head text-small font-semibold text-mist">
         <span>What the invoice costs, record by record</span>
-        <span className="whitespace-nowrap text-foam">EUR/USD × €{(data.notional / 1000).toFixed(0)}k</span>
+        <span className="whitespace-nowrap text-foam">EUR/USD × {compactEur(data.notional)}</span>
       </figcaption>
       <p className="sr-only">{summary}</p>
       <div className="mt-2">

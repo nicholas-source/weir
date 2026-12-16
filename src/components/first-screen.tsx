@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { BuyPanel } from "@/components/buy-panel";
 import { BuyShortcut } from "@/components/buy-shortcut";
+import { CostNumber, CostSentence, InvoiceHint, InvoiceLine } from "@/components/hero-live";
+import { QuoteProvider } from "@/components/quote-context";
 import { CoverNote } from "@/components/cover-note";
 import { HowItWorks } from "@/components/how-it-works";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
@@ -8,10 +10,8 @@ import { Signature } from "@/components/signature";
 import type { Variant } from "@/components/signature-live";
 import {
   day,
-  eur,
   rate,
   stamp,
-  usd0,
   usd2,
 } from "@/lib/format";
 import type { Book } from "@/lib/book";
@@ -27,6 +27,13 @@ export function FirstScreen({ s, book, variant }: { s: Snapshot; book: Book; var
       <main>
           {/* On phones the scene follows the number, inside the first screen; on wide screens it
             sits beside the whole left column. */}
+          <QuoteProvider
+            series={ser.id}
+            strike={ser.strike}
+            ceiling={ser.ceiling}
+            freeAssets={s.vault.free}
+            initial={{ notional: q.notional, premium: q.premium, maxPayout: q.maxPayout, spot: q.spot, spotAt: q.spotAt }}
+          >
           <section className="grid gap-[clamp(1.5rem,3.5vw,3rem)] pt-[clamp(1.5rem,4vw,3.25rem)] pb-[clamp(2rem,4vw,3.5rem)] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:grid-rows-[auto_1fr] lg:gap-y-0 lg:[grid-template-areas:'lead_sig'_'rest_sig']">
             <div className="lg:[grid-area:lead]">
               <h1 className="max-w-[34ch] font-read text-lede text-mist">
@@ -47,33 +54,16 @@ export function FirstScreen({ s, book, variant }: { s: Snapshot; book: Book; var
                 </a>
                 .
               </p>
-              <p className="mt-[clamp(1.1rem,2.6vw,2rem)] font-head text-ask font-semibold text-foam">
-                Your {eur(q.notional)} invoice, due {day(ser.expiry)}, costs at
-                most
-              </p>
-              <p className="mt-1 font-head text-ceiling font-extrabold tracking-[-0.035em] text-white tabular-nums [font-variation-settings:'opsz'_96]">
-                <span className="mr-[0.05em] align-[0.62em] text-[0.55em] font-bold tracking-normal text-mist">
-                  $
-                </span>
-                {usd0(q.maxCost).replace("$", "")}
-              </p>
+              <InvoiceLine due={day(ser.expiry)} />
+              <CostNumber />
+              <InvoiceHint />
               <BuyShortcut />
             </div>
             <div className="lg:[grid-area:sig]">
               <Signature snapshot={s} variant={variant} />
             </div>
             <div className="lg:[grid-area:rest]">
-              <p className="max-w-[40ch] text-mist lg:mt-3.5">
-                as long as EUR/USD fixes at or below{" "}
-                <b className="font-semibold text-foam">{rate(ser.ceiling)}</b>.
-                Today it would cost{" "}
-                <b className="font-semibold text-foam">{usd0(q.costNow)}</b>.
-                Cover is{" "}
-                <b className="font-semibold text-foam">{usd2(q.premium)}</b>,
-                and the{" "}
-                <b className="font-semibold text-foam">{usd0(q.maxPayout)}</b>{" "}
-                the vault could owe is locked the moment you buy.
-              </p>
+              <CostSentence />
               <dl className="mt-5 grid grid-cols-2 border-t border-rule">
                 {[
                   ["Protection starts", rate(ser.strike)],
@@ -102,6 +92,7 @@ export function FirstScreen({ s, book, variant }: { s: Snapshot; book: Book; var
               />
             </div>
           </section>
+          </QuoteProvider>
 
           <section
             aria-labelledby="note-h"

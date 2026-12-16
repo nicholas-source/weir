@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { BuyCommand } from "@/components/buy-command";
 import { CoverNoteView, type NoteData } from "@/components/cover-note";
@@ -8,6 +9,7 @@ import { explain } from "@/lib/errors";
 import { short, usd0, usd2 } from "@/lib/format";
 import { CONTRACTS } from "@/lib/network";
 import type { Balances } from "@/lib/tx";
+import { useQuote } from "./quote-context";
 import { WalletPicker, useWallet } from "./wallet-context";
 
 const UNIT = 10_000_000;
@@ -27,7 +29,11 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
   const address = wallet.address;
   const step: Step = !open ? "closed" : address ? "ready" : "wallets";
   const [bal, setBal] = useState<Balances | null>(null);
-  const [notional, setNotional] = useState(defaultNotional);
+  // On the first screen the amount is shared with the headline; elsewhere the panel keeps its own.
+  const shared = useQuote();
+  const [ownNotional, setOwnNotional] = useState(defaultNotional);
+  const notional = shared?.notional ?? ownNotional;
+  const setNotional = shared?.setNotional ?? setOwnNotional;
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -157,6 +163,14 @@ export function BuyPanel({ series, strike, defaultNotional, freeAssets }: { seri
         <div className="mt-4">
           <CoverNoteView r={bought.note} minted />
         </div>
+        <p className="mt-4 flex flex-wrap gap-x-5 font-head font-semibold">
+          <Link className="inline-flex min-h-11 items-center text-foam underline underline-offset-4" href={`/cover/${bought.note.cover}`}>
+            Open this cover&rsquo;s page
+          </Link>
+          <Link className="inline-flex min-h-11 items-center text-foam underline underline-offset-4" href="/covers">
+            All your covers
+          </Link>
+        </p>
       </div>
     );
   }
