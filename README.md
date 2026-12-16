@@ -6,7 +6,7 @@
 [Live app](https://weir-omega.vercel.app) ·
 [Vault on testnet](https://stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK) ·
 [Proof](#proof-nothing-here-is-a-mockup) ·
-[Run it](#run-it) ·
+[How to run](#how-to-run) ·
 [Limits](#limits)
 
 [![The live first screen: the most a €50,000 invoice due 15 January can cost, with the amount editable, beside the invoice's cost drawn as water rising against a weir](docs/media/first-screen.png)](https://weir-omega.vercel.app)
@@ -17,6 +17,8 @@ Weir sells **capped FX cover** from a USDC vault on Stellar. A cover pays the di
 
 - **Fully funded the moment it's sold.** Buying locks the cover's full maximum payout in the vault, in the same transaction. Liquidity providers cannot withdraw locked collateral; a buy the vault cannot fund in full is refused.
 - **Paid at a price neither side can move.** At expiry anyone may fix the series, and the contract reads the Reflector oracle's record for that exact five-minute slot, nothing else. It refuses a missing record, a frozen feed (the same value for an hour) and a record that disagrees with a second source; then the series is void and every premium is refunded.
+
+**Who it's for:** a business that owes a known euro amount later and pays in dollar stablecoins: an importer settling euro suppliers in USDC, an agency or freelancer whose costs are in euros, a platform paying out to European sellers. It caps the dollar cost of that one invoice today, for a premium, without a credit line or a bank account in the euro. On the other side are liquidity providers, who fund the vault and earn the premiums.
 
 **Judges, start here** (no wallet needed for any of it):
 
@@ -67,7 +69,11 @@ npm run verify      # reads the vault, the paid cover and the live series from t
 
 Two public series fix on Fri 15 Jan 2027 at 14:00 UTC from the same strike, 1.0808, at 6% volatility: one with its ceiling at 1.18 (about a 10% rise; for €50,000 a $200.28 premium and up to $4,960 paid) and one at 1.1008 (about 2%; $173.37 and up to $1,000). The first screen lets the visitor choose. The volatility is the vault's setting, taken from the 5.45% 90-day realised volatility of the ECB rate. Why each choice was made is in [`docs/DECISIONS.md`](docs/DECISIONS.md); verified facts about every dependency, with the traps found, are in [`docs/CONTEXT.md`](docs/CONTEXT.md).
 
-## Run it
+## How to run
+
+**The one command:** `npm ci && npm run dev`, then open http://localhost:3000. It runs against the live contracts on Stellar testnet.
+
+**Environment variables:** none. The app reads Stellar testnet directly; no keys, accounts or secrets are needed to run it, test it or verify it. Node 26 is required (`engines` in `package.json`).
 
 Web app (Node 26):
 
