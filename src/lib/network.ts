@@ -36,3 +36,23 @@ export const SLOT_SECONDS = 300;
 /** Testnet accounts this project controls (deployments/testnet.json): covers they own are labelled. */
 const PROJECT_ACCOUNTS = new Set<string>(deployment.project_accounts.addresses);
 export const isProjectAccount = (address: string) => PROJECT_ACCOUNTS.has(address);
+
+/** A vault this project used before the current one. It stays on testnet, readable and
+ *  settleable, but sells no new cover. Present in deployments/testnet.json once a vault is retired. */
+export type RetiredVault = {
+  vault: string;
+  /** Short name used in its URLs, e.g. "v1": /v1/cover/5. */
+  label: string;
+  public_series: number[];
+  retired_on: string;
+  reason: string;
+};
+export const RETIRED: RetiredVault | null = (deployment as { retired?: RetiredVault }).retired ?? null;
+
+/** The page of a cover in the given vault: the current vault's at /cover/<id>, a retired one's under its label. */
+export const coverHref = (vault: string, id: number) =>
+  RETIRED && vault === RETIRED.vault ? `/${RETIRED.label}/cover/${id}` : `/cover/${id}`;
+
+/** The ledger anchor of a series in the given vault. */
+export const seriesAnchor = (vault: string, id: number) =>
+  RETIRED && vault === RETIRED.vault ? `${RETIRED.label}-series-${id}` : `series-${id}`;

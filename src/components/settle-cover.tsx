@@ -8,7 +8,7 @@ import { WalletPicker, useWallet } from "./wallet-context";
 
 /** Pays a fixed cover, or refunds a void one, from this page. Anyone may send it; the contract
  *  pays the cover's owner. */
-export function SettleCover({ cover, refund, owed }: { cover: number; refund: boolean; owed: number }) {
+export function SettleCover({ cover, refund, owed, vault }: { cover: number; refund: boolean; owed: number; vault?: string }) {
   const { address, loadWallets, busy: walletBusy, error: walletError } = useWallet();
   const [want, setWant] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -25,7 +25,7 @@ export function SettleCover({ cover, refund, owed }: { cover: number; refund: bo
     setBusy(true);
     try {
       const { claimCover } = await import("@/lib/tx");
-      const { hash } = await claimCover(address, cover);
+      const { hash } = await claimCover(address, cover, vault);
       setDone(hash);
     } catch (e) {
       setError(explain(e instanceof Error ? e.message : String(e)));

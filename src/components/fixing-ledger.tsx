@@ -6,7 +6,7 @@ import { eventFor, loadBook, paysWhen, seriesState, type Book, type CoverView, t
 import { precheck } from "@/lib/chain";
 import { explain, voidReason } from "@/lib/errors";
 import { eur, short, stamp, usd2, usd7 } from "@/lib/format";
-import { isProjectAccount } from "@/lib/network";
+import { coverHref, isProjectAccount, seriesAnchor } from "@/lib/network";
 import { TxLink } from "./tx-link";
 import { WalletPicker, useWallet } from "./wallet-context";
 
@@ -24,7 +24,10 @@ const STATE_WORDS: Record<ReturnType<typeof seriesState>, string> = {
 
 /** Every series in the vault, grouped by what it needs: settling first, then on sale, then the
  *  settled record. Fixing, voiding and paying are open to anyone, as in the contract. */
-export function FixingLedger({ initial }: { initial: Book }) {
+export function FixingLedger({ initial, retired = false }: { initial: Book; retired?: boolean }) {
+  const vault = initial.vaultAddress;
+  // The retired vault's ledger sits under its own heading, so its groups are one level down.
+  const GroupHeading = retired ? "h3" : "h2";
   const { address, loadWallets } = useWallet();
   const [book, setBook] = useState(initial);
   const [checks, setChecks] = useState<Record<number, Check>>({});
@@ -35,20 +38,20 @@ export function FixingLedger({ initial }: { initial: Book }) {
 
   // Live state after an action: contract reads only; the settlement history keeps what the server read.
   const refresh = useCallback(async () => {
-    const live = await loadBook({ withEvents: false });
+    const live = await loadBook({ withEvents: false, vault });
     setBook((b) => ({ ...live, events: b.events }));
-  }, []);
+  }, [vault]);
 
   // The server's read can be a minute old; re-read the chain once on arrival.
   useEffect(() => {
     let live = true;
-    loadBook({ withEvents: false })
+    loadBook({ withEvents: false, vault })
       .then((fresh) => live && setBook((b) => ({ ...fresh, events: b.events })))
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, []);
+  }, [vault]);
 
   // Whether each expired, open series would be fixed or refused, asked of the contract itself.
   useEffect(() => {
@@ -57,11 +60,11 @@ export function FixingLedger({ initial }: { initial: Book }) {
     Promise.all(
       due.map(async (s): Promise<[number, Check]> => {
         try {
-          await precheck("fix", s.id);
+          await precheck("fix", s.id, vault);
           return [s.id, { fix: true }];
         } catch (e) {
           const reason = explain(e instanceof Error ? e.message : String(e));
-          const canVoid = await precheck("void", s.id).then(
+          const canVoid = await precheck("void", s.id, vault).then(
             () => true,
             () => false,
           );
@@ -72,7 +75,7 @@ export function FixingLedger({ initial }: { initial: Book }) {
     return () => {
       live = false;
     };
-  }, [book]);
+  }, [book, vault]);
 
   const act = async (label: string, run: (addr: string) => Promise<{ hash: string }>, done: string) => {
     if (!address) {
@@ -94,13 +97,13 @@ export function FixingLedger({ initial }: { initial: Book }) {
   };
 
   const fix = (id: number) =>
-    act("Fixing from the oracle record…", async (a) => (await import("@/lib/tx")).fixSeries(a, id), `Series ${id} fixed from its oracle record.`);
+    act("Fixing from the oracle record…", async (a) => (await import("@/lib/tx")).fixSeries(a, id, vault), `Series ${id} fixed from its oracle record.`);
   const voidIt = (id: number) =>
-    act("Voiding the series…", async (a) => (await import("@/lib/tx")).voidSeries(a, id), `Series ${id} is void; every premium can be refunded.`);
+    act("Voiding the series…", async (a) => (await import("@/lib/tx")).voidSeries(a, id, vault), `Series ${id} is void; every premium can be refunded.`);
   const claim = (cover: number, refund: boolean) =>
     act(
       refund ? "Refunding the premium…" : "Paying the cover…",
-      async (a) => (await import("@/lib/tx")).claimCover(a, cover),
+      async (a) => (await import("@/lib/tx")).claimCover(a, cover, vault),
       refund ? `Cover ${cover}: premium refunded to its owner.` : `Cover ${cover}: paid to its owner.`,
     );
 
@@ -115,8 +118,8 @@ export function FixingLedger({ initial }: { initial: Book }) {
     },
     {
       key: "selling",
-      title: "On sale",
-      note: null,
+      title: retired ? "Open, fixing later" : "On sale",
+      note: retired ? "This vault sells no new cover. These covers stay funded, fix at their time and pay as before." : null,
       rows: book.series.filter((s) => s.status === "Open" && now < s.expiry),
     },
     {
@@ -148,11 +151,11 @@ export function FixingLedger({ initial }: { initial: Book }) {
       </div>
 
       {groups.map((g) => (
-        <section key={g.key} aria-labelledby={`group-${g.key}`} className="mt-6 first:mt-2">
+        <section key={g.key} aria-labelledby={`group-${retired ? "retired-" : ""}${g.key}`} className="mt-6 first:mt-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <h2 id={`group-${g.key}`} className="font-head text-label font-semibold tracking-[0.08em] text-dim uppercase">
+            <GroupHeading id={`group-${retired ? "retired-" : ""}${g.key}`} className="font-head text-label font-semibold tracking-[0.08em] text-dim uppercase">
               {g.title} · {g.rows.length}
-            </h2>
+            </GroupHeading>
             {g.note && <p className="max-w-[60ch] text-small text-dim">{g.note}</p>}
           </div>
           <ol className="mt-3 grid gap-3">
@@ -163,7 +166,7 @@ export function FixingLedger({ initial }: { initial: Book }) {
               const voided = eventFor(book, "voided", { series: s.id });
               const covers = coversOf(s);
               return (
-                <li key={s.id} id={`series-${s.id}`} className="scroll-mt-6 rounded-2xl border border-rule p-4 sm:p-5">
+                <li key={s.id} id={seriesAnchor(vault, s.id)} className="scroll-mt-6 rounded-2xl border border-rule p-4 sm:p-5">
                   <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
                     <div>
                       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-head text-label font-medium text-dim">
@@ -196,6 +199,8 @@ export function FixingLedger({ initial }: { initial: Book }) {
                               </>
                             )}
                           </>
+                        ) : retired && st === "selling" ? (
+                          "Open until it fixes; no longer offered on this site"
                         ) : (
                           STATE_WORDS[st]
                         )}
@@ -221,7 +226,7 @@ export function FixingLedger({ initial }: { initial: Book }) {
                           Void and refund premiums
                         </button>
                       )}
-                      {st === "selling" && s.isPublic && (
+                      {st === "selling" && s.isPublic && !retired && (
                         <Link href="/" className={`${button} inline-flex items-center no-underline`}>
                           Buy cover on this series
                         </Link>
@@ -265,7 +270,7 @@ function CoverRow({
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
       <span className="tabular-nums text-mist">
-        <Link href={`/cover/${c.id}`} className="font-semibold text-foam underline decoration-rule underline-offset-4 hover:decoration-mist">
+        <Link href={coverHref(book.vaultAddress, c.id)} className="font-semibold text-foam underline decoration-rule underline-offset-4 hover:decoration-mist">
           Cover {c.id}
         </Link>{" "}
         · <span className="font-code">{short(c.owner)}</span>

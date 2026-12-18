@@ -6,7 +6,7 @@ import { coverView, seriesState, seriesView, type BookEvent, type CoverView, typ
 import { readCover, readSeries } from "@/lib/chain";
 import { voidReason } from "@/lib/errors";
 import { eur, rate, short, stamp, usd2, usd7 } from "@/lib/format";
-import { CONTRACTS, NETWORK, isProjectAccount } from "@/lib/network";
+import { CONTRACTS, NETWORK, PUBLIC_SERIES, RETIRED, coverHref, isProjectAccount, seriesAnchor } from "@/lib/network";
 import { CopyLink } from "./copy-link";
 import { CoverNoteView } from "./cover-note";
 import { SettleCover } from "./settle-cover";
@@ -17,20 +17,34 @@ type Events = { bought?: BookEvent; fixed?: BookEvent; voided?: BookEvent; claim
 /** A cover's note and its life on testnet. Rendered first from the server's read (up to a minute
  *  old, and complete without JavaScript), then re-read from the chain in the browser, so a cover
  *  fixed or paid a moment ago shows as such. */
-export function CoverLive({ initialCover, initialSeries, events, readAt }: { initialCover: CoverView; initialSeries: SeriesView; events: Events; readAt: number }) {
+export function CoverLive({
+  initialCover,
+  initialSeries,
+  events,
+  readAt,
+  vault = CONTRACTS.vault,
+}: {
+  initialCover: CoverView;
+  initialSeries: SeriesView;
+  events: Events;
+  readAt: number;
+  vault?: string;
+}) {
+  const retired = RETIRED && vault === RETIRED.vault ? RETIRED : null;
   const [view, setView] = useState({ c: initialCover, s: initialSeries, now: readAt });
   useEffect(() => {
     let live = true;
-    Promise.all([readCover(initialCover.id), readSeries(initialCover.series)])
+    Promise.all([readCover(initialCover.id, vault), readSeries(initialCover.series, vault)])
       .then(([cr, sr]) => {
         if (!live) return;
-        setView({ c: coverView(initialCover.id, cr.value, sr.value), s: seriesView(initialCover.series, sr.value), now: Math.floor(Date.now() / 1000) });
+        const publicIds = retired ? retired.public_series : PUBLIC_SERIES;
+        setView({ c: coverView(initialCover.id, cr.value, sr.value), s: seriesView(initialCover.series, sr.value, publicIds), now: Math.floor(Date.now() / 1000) });
       })
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [initialCover.id, initialCover.series]);
+  }, [initialCover.id, initialCover.series, vault, retired]);
   const { c, s, now } = view;
   const st = seriesState(s, now);
   const { bought, fixed, voided, claimed } = events;
@@ -73,7 +87,7 @@ export function CoverLive({ initialCover, initialSeries, events, readAt }: { ini
         ) : st === "awaiting" || st === "lapsed" ? (
           <>
             Expired. Anyone can fix it from the oracle record, or void it if the vault refuses the record, on{" "}
-            <Link className="underline underline-offset-4" href={`/ledger#series-${s.id}`}>
+            <Link className="underline underline-offset-4" href={`/ledger#${seriesAnchor(vault, s.id)}`}>
               the ledger
             </Link>
             .
@@ -94,7 +108,7 @@ export function CoverLive({ initialCover, initialSeries, events, readAt }: { ini
           {usd7(claimed?.amount ?? c.owed ?? 0)} sent to the owner.{claimed?.tx && <> <TxLink hash={claimed.tx} /></>}
         </>
       ) : c.owed != null ? (
-        <SettleCover cover={c.id} refund={refund} owed={c.owed} />
+        <SettleCover cover={c.id} refund={refund} owed={c.owed} vault={vault} />
       ) : (
         <>After the fixing, anyone can send the payout; the contract pays only the owner.</>
       ),
@@ -107,8 +121,14 @@ export function CoverLive({ initialCover, initialSeries, events, readAt }: { ini
           <Link className="underline decoration-rule underline-offset-4 hover:decoration-mist" href="/covers">
             Your covers
           </Link>{" "}
-          / Cover {c.id}
+          / {retired ? `Retired vault ${retired.label} / ` : ""}Cover {c.id}
         </nav>
+        {retired && (
+          <p className="mt-2 max-w-[70ch] text-small text-mist">
+            This cover is in Weir&rsquo;s retired vault {retired.label}, retired on {retired.retired_on}: {retired.reason} It stays on
+            testnet and settles as before; new cover is sold from the current vault.
+          </p>
+        )}
         <div className="mt-3 grid gap-[clamp(1.5rem,4vw,3.5rem)] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-start">
           <div>
             <h1 className="sr-only">
@@ -117,7 +137,7 @@ export function CoverLive({ initialCover, initialSeries, events, readAt }: { ini
             <CoverNoteView
               level={2}
               r={{
-                vault: CONTRACTS.vault,
+                vault,
                 cover: c.id,
                 series: s.id,
                 notional: c.notional,
@@ -133,7 +153,7 @@ export function CoverLive({ initialCover, initialSeries, events, readAt }: { ini
               }}
             />
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <CopyLink path={`/cover/${c.id}`} />
+              <CopyLink path={coverHref(vault, c.id)} />
               <p className="max-w-[44ch] text-small text-dim">Attach it to the invoice: whoever opens it sees this cover as the chain records it, every transaction linked.</p>
             </div>
           </div>
@@ -175,7 +195,7 @@ export function CoverLive({ initialCover, initialSeries, events, readAt }: { ini
               </dd>
               <dt className="text-dim">Series</dt>
               <dd>
-                <Link className="underline decoration-rule underline-offset-4" href={`/ledger#series-${s.id}`}>
+                <Link className="underline decoration-rule underline-offset-4" href={`/ledger#${seriesAnchor(vault, s.id)}`}>
                   Series {s.id}
                 </Link>
                 {s.isPublic ? "" : ", a test series"} · {s.guard ? `checked against ${s.guard.symbol} within ${s.guard.bps} bp` : "no second source"}

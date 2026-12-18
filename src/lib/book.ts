@@ -4,7 +4,7 @@
 // events, as indexed by stellar.expert, with each event's transaction found through Horizon.
 import { xdr, scValToNative } from "@stellar/stellar-sdk";
 import { readCover, readLastPrice, readSeries, readSeriesCount, readVault, type Cover, type Series } from "./chain";
-import { CONTRACTS, ORACLE_DECIMALS, PUBLIC_SERIES, TOKEN_DECIMALS } from "./network";
+import { CONTRACTS, ORACLE_DECIMALS, PUBLIC_SERIES, RETIRED, TOKEN_DECIMALS } from "./network";
 
 const PX = 10 ** ORACLE_DECIMALS;
 const UNIT = 10 ** TOKEN_DECIMALS;
@@ -62,6 +62,8 @@ export type BookEvent = {
 };
 
 export type Book = {
+  /** The vault this book was read from: the current one, or a retired one. */
+  vaultAddress: string;
   readAt: number;
   ledger: number;
   vault: { total: number; locked: number; free: number };
@@ -73,7 +75,7 @@ export type Book = {
   events: BookEvent[];
 };
 
-export function seriesView(id: number, s: Series): SeriesView {
+export function seriesView(id: number, s: Series, publicIds: readonly number[] = PUBLIC_SERIES): SeriesView {
   const t = s.terms;
   const g = t.guard[0] === "Reflector" && t.guard[1] ? t.guard[1] : null;
   const status = s.status[0] as SeriesStatus;
@@ -91,7 +93,7 @@ export function seriesView(id: number, s: Series): SeriesView {
     locked: Number(s.locked) / UNIT,
     status,
     fixingPrice: status === "Fixed" ? Number(s.fixing_price) / PX : null,
-    isPublic: (PUBLIC_SERIES as readonly number[]).includes(id),
+    isPublic: publicIds.includes(id),
   };
 }
 
@@ -121,12 +123,12 @@ export function coverView(id: number, c: Cover, s: Series): CoverView {
 }
 
 /** Reads covers 0, 1, 2… in batches until the first id that doesn't exist. */
-async function readAllCovers(): Promise<{ id: number; c: Cover }[]> {
+async function readAllCovers(vault: string): Promise<{ id: number; c: Cover }[]> {
   const out: { id: number; c: Cover }[] = [];
   for (let start = 0; start < 2000; start += 4) {
     const batch = await Promise.all(
       Array.from({ length: 4 }, (_, i) =>
-        readCover(start + i).then(
+        readCover(start + i, vault).then(
           (r) => ({ id: start + i, c: r.value }),
           () => null,
         ),
@@ -160,9 +162,9 @@ async function txOf(eventId: string): Promise<string | null> {
   return ((await r.json()) as { transaction_hash?: string }).transaction_hash ?? null;
 }
 
-async function readEvents(): Promise<BookEvent[]> {
+async function readEvents(vault: string): Promise<BookEvent[]> {
   const raw: RawEvent[] = [];
-  let url: string | null = `${EXPLORER_API}/contract/${CONTRACTS.vault}/events?order=asc&limit=200`;
+  let url: string | null = `${EXPLORER_API}/contract/${vault}/events?order=asc&limit=200`;
   for (let page = 0; url && page < 20; page++) {
     const r: Response = await fetch(url);
     if (!r.ok) throw new Error(`stellar.expert events: HTTP ${r.status}`);
@@ -211,15 +213,18 @@ async function readEvents(): Promise<BookEvent[]> {
   });
 }
 
-/** The whole book. `withEvents: false` skips the indexer, for a quick refresh after an action. */
-export async function loadBook({ withEvents = true } = {}): Promise<Book> {
-  const [vault, count, last] = await Promise.all([readVault(), readSeriesCount(), readLastPrice(CONTRACTS.fiatOracle, "EUR")]);
+/** The whole book of a vault, the current one by default. `withEvents: false` skips the indexer,
+ *  for a quick refresh after an action. */
+export async function loadBook({ withEvents = true, vault: address = CONTRACTS.vault } = {}): Promise<Book> {
+  const publicIds = RETIRED && address === RETIRED.vault ? RETIRED.public_series : PUBLIC_SERIES;
+  const [vault, count, last] = await Promise.all([readVault(address), readSeriesCount(address), readLastPrice(CONTRACTS.fiatOracle, "EUR")]);
   const [series, covers, events] = await Promise.all([
-    Promise.all(Array.from({ length: count.value }, (_, i) => readSeries(i).then((r) => r.value))),
-    readAllCovers(),
-    withEvents ? readEvents().catch(() => [] as BookEvent[]) : Promise.resolve([] as BookEvent[]),
+    Promise.all(Array.from({ length: count.value }, (_, i) => readSeries(i, address).then((r) => r.value))),
+    readAllCovers(address),
+    withEvents ? readEvents(address).catch(() => [] as BookEvent[]) : Promise.resolve([] as BookEvent[]),
   ]);
   return {
+    vaultAddress: address,
     readAt: Math.floor(Date.now() / 1000),
     ledger: Math.max(vault.ledger, count.ledger),
     vault: {
@@ -228,7 +233,7 @@ export async function loadBook({ withEvents = true } = {}): Promise<Book> {
       free: Number(vault.value.free_assets) / UNIT,
     },
     spot: last.value ? { price: Number(last.value.price) / PX, at: Number(last.value.timestamp) } : null,
-    series: series.map((s, i) => seriesView(i, s)),
+    series: series.map((s, i) => seriesView(i, s, publicIds)),
     covers: covers.map(({ id, c }) => coverView(id, c, series[c.series])),
     events,
   };

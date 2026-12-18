@@ -123,10 +123,10 @@ export async function buyCover(
 }
 
 /** Calls a vault function from the connected wallet and returns its decoded result. */
-async function invokeVault(address: string, method: string, ...args: Parameters<Contract["call"]>[1][]): Promise<{ hash: string; result?: unknown }> {
+async function invokeVault(vault: string, address: string, method: string, ...args: Parameters<Contract["call"]>[1][]): Promise<{ hash: string; result?: unknown }> {
   const account = await server.getAccount(address);
   const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase })
-    .addOperation(new Contract(CONTRACTS.vault).call(method, ...args))
+    .addOperation(new Contract(vault).call(method, ...args))
     .setTimeout(60)
     .build();
   try {
@@ -138,21 +138,21 @@ async function invokeVault(address: string, method: string, ...args: Parameters<
 }
 
 /** Fixes an expired series from its expiry record. Anyone may call it; the contract reads every price. */
-export const fixSeries = (address: string, series: number) =>
-  invokeVault(address, "fix", nativeToScVal(series, { type: "u32" }));
+export const fixSeries = (address: string, series: number, vault: string = CONTRACTS.vault) =>
+  invokeVault(vault, address, "fix", nativeToScVal(series, { type: "u32" }));
 
 /** Voids a series whose fixing is refused or late, so every premium can be refunded. */
-export const voidSeries = (address: string, series: number) =>
-  invokeVault(address, "void", nativeToScVal(series, { type: "u32" }));
+export const voidSeries = (address: string, series: number, vault: string = CONTRACTS.vault) =>
+  invokeVault(vault, address, "void", nativeToScVal(series, { type: "u32" }));
 
 /** Pays a cover's payout, or its refund, to the cover's owner. Anyone may call it. */
-export const claimCover = (address: string, cover: number) =>
-  invokeVault(address, "claim", nativeToScVal(cover, { type: "u32" }));
+export const claimCover = (address: string, cover: number, vault: string = CONTRACTS.vault) =>
+  invokeVault(vault, address, "claim", nativeToScVal(cover, { type: "u32" }));
 
 /** Deposits USDC into the vault and mints shares to the depositor. */
 export const depositAssets = (address: string, usdc: number) =>
-  invokeVault(address, "deposit", nativeToScVal(address, { type: "address" }), nativeToScVal(BigInt(Math.round(usdc * UNIT)), { type: "i128" }));
+  invokeVault(CONTRACTS.vault, address, "deposit", nativeToScVal(address, { type: "address" }), nativeToScVal(BigInt(Math.round(usdc * UNIT)), { type: "i128" }));
 
 /** Redeems shares for USDC; the vault refuses any part that is locked behind open cover. */
 export const withdrawShares = (address: string, shares: bigint) =>
-  invokeVault(address, "withdraw", nativeToScVal(address, { type: "address" }), nativeToScVal(shares, { type: "i128" }));
+  invokeVault(CONTRACTS.vault, address, "withdraw", nativeToScVal(address, { type: "address" }), nativeToScVal(shares, { type: "i128" }));

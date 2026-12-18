@@ -105,16 +105,16 @@ export type Cover = {
   claimed: boolean;
 };
 
-export const readVault = () => simulate<VaultState>(CONTRACTS.vault, "state");
-export const readSeriesCount = () => simulate<number>(CONTRACTS.vault, "series_count");
+export const readVault = (vault: string = CONTRACTS.vault) => simulate<VaultState>(vault, "state");
+export const readSeriesCount = (vault: string = CONTRACTS.vault) => simulate<number>(vault, "series_count");
 const addr = (a: string) => nativeToScVal(a, { type: "address" });
 export const readShares = (provider: string) => simulate<bigint>(CONTRACTS.vault, "shares", addr(provider));
 export const readMaxWithdrawShares = (provider: string) => simulate<bigint>(CONTRACTS.vault, "max_withdraw_shares", addr(provider));
 export const readPreviewWithdraw = (shares: bigint) => simulate<bigint>(CONTRACTS.vault, "preview_withdraw", i128(shares));
 /** Simulates a settlement call without signing: resolves when it would succeed, rejects with the contract's reason. */
-export const precheck = (method: "fix" | "void", series: number) => simulate<unknown>(CONTRACTS.vault, method, u32(series));
-export const readSeries = (id: number) => simulate<Series>(CONTRACTS.vault, "series", u32(id));
-export const readCover = (id: number) => simulate<Cover>(CONTRACTS.vault, "cover", u32(id));
+export const precheck = (method: "fix" | "void", series: number, vault: string = CONTRACTS.vault) => simulate<unknown>(vault, method, u32(series));
+export const readSeries = (id: number, vault: string = CONTRACTS.vault) => simulate<Series>(vault, "series", u32(id));
+export const readCover = (id: number, vault: string = CONTRACTS.vault) => simulate<Cover>(vault, "cover", u32(id));
 export const readQuote = (series: number, notional: bigint) =>
   simulate<Quote>(CONTRACTS.vault, "quote", u32(series), i128(notional));
 export const readPriceAt = (oracle: string, symbol: string, timestamp: number) =>

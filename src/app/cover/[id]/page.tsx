@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CoverLive } from "@/components/cover-live";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { eventFor, type Book, type CoverView, type SeriesView } from "@/lib/book";
-import { readBook } from "@/lib/book-cache";
+import { readBook, readRetiredBook } from "@/lib/book-cache";
 import { eur, rate, stamp } from "@/lib/format";
+import { coverHref } from "@/lib/network";
 
 // The page renders whole from cached contract reads, so readers without JavaScript see the data;
 // a navigation to it may wait for that render instead of showing a shared shell first.
@@ -37,7 +38,12 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function CoverPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const f = await find(id);
-  if (!f) notFound();
+  if (!f) {
+    // A cover from the retired vault, linked before the vault was replaced: send it to its page there.
+    const retired = /^\d{1,6}$/.test(id) ? await readRetiredBook() : null;
+    if (retired?.covers.some((x) => x.id === Number(id))) redirect(coverHref(retired.vaultAddress, Number(id)));
+    notFound();
+  }
   const { book, c, s } = f;
   return (
     <div className="mx-auto max-w-page px-4 sm:px-8">
