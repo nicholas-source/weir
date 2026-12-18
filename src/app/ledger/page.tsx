@@ -4,6 +4,10 @@ import { PageHead } from "@/components/page-head";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { readBook } from "@/lib/book-cache";
 
+// The page renders whole from cached contract reads, so readers without JavaScript see the data;
+// a navigation to it may wait for that render instead of showing a shared shell first.
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "The fixing ledger · Weir",
   description: "Every Weir series on Stellar testnet: what fixes when, at what price, why a fixing was refused, and who was paid.",
@@ -14,7 +18,7 @@ export default async function LedgerPage() {
   return (
     <div className="mx-auto max-w-page px-4 sm:px-8">
       <SiteHeader ledger={book.ledger} />
-      <main>
+      <main id="main" tabIndex={-1}>
         <section aria-labelledby="ledger-h" className="pb-[clamp(2rem,4vw,3rem)]">
           <PageHead id="ledger-h" title="The fixing ledger">
             Every series the vault has sold. A series protects invoices due at one time, and each card says when it pays. At that

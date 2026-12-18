@@ -26,6 +26,12 @@ export function Lockup({ size = "md" }: { size?: "md" | "lg" }) {
 export function SiteHeader({ ledger }: { ledger: number }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-rule py-3 sm:flex-nowrap sm:py-4">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-crest focus:px-4 focus:py-2 focus:font-head focus:font-semibold focus:text-[oklch(0.2_0.04_35)]"
+      >
+        Skip to content
+      </a>
       <Lockup />
       <span className="flex items-center gap-2 rounded-full border border-rule px-3 py-1.5 font-head text-label font-medium whitespace-nowrap text-mist sm:order-last">
         <span aria-hidden="true" className="size-[0.45rem] rounded-full bg-water" />

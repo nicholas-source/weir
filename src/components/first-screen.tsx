@@ -22,7 +22,7 @@ export function FirstScreen({ s, book, variant }: { s: Snapshot; book: Book; var
     <div className="mx-auto max-w-page px-4 sm:px-8">
       <SiteHeader ledger={s.ledger} />
 
-      <main>
+      <main id="main" tabIndex={-1}>
           {/* On phones the scene follows the number, inside the first screen; on wide screens it
             sits beside the whole left column. */}
           <QuoteProvider
@@ -31,7 +31,7 @@ export function FirstScreen({ s, book, variant }: { s: Snapshot; book: Book; var
             initial={{ series: ser.id, notional: q.notional, premium: q.premium, maxPayout: q.maxPayout, spot: q.spot, spotAt: q.spotAt }}
           >
           <section className="grid gap-[clamp(1.5rem,3.5vw,3rem)] pt-[clamp(1.5rem,4vw,3.25rem)] pb-[clamp(2rem,4vw,3.5rem)] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:grid-rows-[auto_1fr] lg:gap-y-0 lg:[grid-template-areas:'lead_sig'_'rest_sig']">
-            <div className="lg:[grid-area:lead]">
+            <div className="min-w-0 lg:[grid-area:lead]">
               <h1 className="max-w-[34ch] font-read text-lede text-mist">
                 <em className="text-foam">
                   FX protection for stablecoin invoices:
@@ -57,10 +57,10 @@ export function FirstScreen({ s, book, variant }: { s: Snapshot; book: Book; var
               <CeilingChoice />
               <BuyShortcut />
             </div>
-            <div className="lg:[grid-area:sig]">
+            <div className="min-w-0 lg:[grid-area:sig]">
               <Signature snapshot={s} variant={variant} />
             </div>
-            <div className="lg:[grid-area:rest]">
+            <div className="min-w-0 lg:[grid-area:rest]">
               <CostSentence />
               <TermsList />
               <BuyPanel

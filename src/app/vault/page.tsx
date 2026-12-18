@@ -8,6 +8,10 @@ import { readBook } from "@/lib/book-cache";
 import { eur, rate, short, stamp, usd2, usd2down } from "@/lib/format";
 import { CONTRACTS, NETWORK } from "@/lib/network";
 
+// The page renders whole from cached contract reads, so readers without JavaScript see the data;
+// a navigation to it may wait for that render instead of showing a shared shell first.
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "The vault · Weir",
   description: "The USDC vault behind every Weir cover on Stellar testnet: what it holds, what is locked behind open cover, and how to fund it.",
@@ -26,7 +30,7 @@ export default async function VaultPage() {
   return (
     <div className="mx-auto max-w-page px-4 sm:px-8">
       <SiteHeader ledger={book.ledger} />
-      <main className="pb-[clamp(2rem,4vw,3rem)]">
+      <main id="main" tabIndex={-1} className="pb-[clamp(2rem,4vw,3rem)]">
         <section aria-labelledby="vault-h">
           <PageHead id="vault-h" title="The vault behind every cover">
             Liquidity providers fund the payouts and earn the premiums. When cover is sold, the most it can pay is locked in the same

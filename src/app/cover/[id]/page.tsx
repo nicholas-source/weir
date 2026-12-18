@@ -6,6 +6,10 @@ import { eventFor, type Book, type CoverView, type SeriesView } from "@/lib/book
 import { readBook } from "@/lib/book-cache";
 import { eur, rate, stamp } from "@/lib/format";
 
+// The page renders whole from cached contract reads, so readers without JavaScript see the data;
+// a navigation to it may wait for that render instead of showing a shared shell first.
+export const instant = false;
+
 // One sample cover is prerendered at build; every other cover renders on its first visit.
 export async function generateStaticParams() {
   return [{ id: "0" }];
@@ -38,7 +42,7 @@ export default async function CoverPage({ params }: { params: Promise<{ id: stri
   return (
     <div className="mx-auto max-w-page px-4 sm:px-8">
       <SiteHeader ledger={book.ledger} />
-      <main className="pb-[clamp(2rem,4vw,3rem)]">
+      <main id="main" tabIndex={-1} className="pb-[clamp(2rem,4vw,3rem)]">
         <CoverLive
           initialCover={c}
           initialSeries={s}

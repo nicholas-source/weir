@@ -23,17 +23,22 @@ export function BuyCommand({
   const units = BigInt(Math.round(notional)) * BigInt(10_000_000);
   const limit = premiumLimit(maxPremium);
   const command = [
-    `stellar contract invoke --network testnet --source YOUR_ACCOUNT --id ${vault} -- \\`,
-    `  buy --buyer YOUR_ACCOUNT --series ${series} --notional ${units} --max_premium ${limit}`,
+    // One argument per line, so the command wraps only between arguments, never inside one.
+    `stellar contract invoke --network testnet \\`,
+    `  --source YOUR_ACCOUNT \\`,
+    `  --id ${vault} \\`,
+    `  -- buy --buyer YOUR_ACCOUNT \\`,
+    `  --series ${series} --notional ${units} \\`,
+    `  --max_premium ${limit}`,
   ].join("\n");
 
   return (
-    <div className="mt-2 rounded-xl border border-rule bg-[oklch(0.21_0.025_200)] p-4">
+    <div className="mt-2 min-w-0 max-w-full rounded-xl border border-rule bg-[oklch(0.21_0.025_200)] p-4">
       <p className="font-head text-small text-mist">
         Needs the Stellar CLI and a testnet account holding USDC. The vault refuses the buy if the premium has risen past your
         limit or it cannot lock the full payout.
       </p>
-      <pre className="mt-3 font-code text-small leading-relaxed break-all whitespace-pre-wrap text-foam">{command}</pre>
+      <pre tabIndex={0} aria-label="Buy command" className="mt-3 max-w-full overflow-x-auto font-code text-small leading-relaxed whitespace-pre text-foam">{command}</pre>
       <button
         type="button"
         onClick={async () => {

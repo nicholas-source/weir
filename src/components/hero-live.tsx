@@ -137,7 +137,8 @@ export function CostSentence() {
       <p>
         Above {rate(q.ceiling)} the cover has paid its most, {usd0(quote.maxPayout)}, and you pay the rest. That{" "}
         {usd0(quote.maxPayout)} is locked in the vault the moment you buy; cover costs{" "}
-        <b className="font-semibold text-foam">{usd2(quote.premium)}</b>.
+        <b className="font-semibold text-foam">{usd2(quote.premium)}</b>
+        {today > 0 && <>, {((quote.premium / today) * 100).toFixed(2)}% of what the invoice costs today</>}.
       </p>
       <p className="mt-3 text-small text-dim">
         Why not buy the euros today? That ties up {usd0(today)} now. Cover costs {usd2(quote.premium)}, and if EUR/USD falls before
@@ -155,7 +156,7 @@ export function TermsList() {
     ["Protection starts", rate(q.strike)],
     ["Protection ends", rate(q.ceiling)],
     ["Fixed from the oracle at", stamp(q.series.expiry)],
-    ["Rate now", rate(q.quote.spot, 5)],
+    ["Rate now, testnet oracle", rate(q.quote.spot, 5)],
   ];
   return (
     <dl className="mt-5 grid grid-cols-2 border-t border-rule">

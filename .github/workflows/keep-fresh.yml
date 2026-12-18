@@ -1,0 +1,22 @@
+name: keep-fresh
+
+# The live pages are cached and refreshed in the background after a request, so the first
+# visitor after a quiet spell would see an old read. Requesting them every 15 minutes keeps
+# each page's contract reads recent for whoever comes next.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  request:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request each page
+        run: |
+          for path in / /ledger /vault /covers /cover/0 /cover/5; do
+            curl -s -o /dev/null -w "$path %{http_code}\n" --max-time 60 "https://weir-omega.vercel.app$path"
+          done
