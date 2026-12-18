@@ -2,14 +2,20 @@ import Link from "next/link";
 import type { Book } from "@/lib/book";
 import { voidReason } from "@/lib/errors";
 import { day, usd2 } from "@/lib/format";
+import { RETIRED, seriesAnchor } from "@/lib/network";
 
-/** The mechanism in three moves, each with a live figure from the vault and a door to where it
- *  can be checked. It reads as a course, left to right, not as a grid of cards. */
-export function HowItWorks({ book }: { book: Book }) {
-  const open = book.covers.filter((c) => book.series[c.series]?.status === "Open");
-  const fixedCount = book.series.filter((s) => s.status === "Fixed").length;
-  const paid = book.events.filter((e) => e.kind === "claimed" && !e.refund).length;
-  const refusal = book.events.find((e) => e.kind === "voided");
+/** The mechanism in three moves, each with a live figure from the vaults and a door to where it
+ *  can be checked. It reads as a course, left to right, not as a grid of cards. The figures count
+ *  the current vault and the retired one, whose covers still settle. */
+export function HowItWorks({ books }: { books: Book[] }) {
+  const open = books.flatMap((b) => b.covers.filter((c) => b.series[c.series]?.status === "Open"));
+  const locked = books.reduce((n, b) => n + b.vault.locked, 0);
+  const lockedRetired = books.filter((b) => b.vaultAddress === RETIRED?.vault).reduce((n, b) => n + b.vault.locked, 0);
+  const fixedCount = books.reduce((n, b) => n + b.series.filter((s) => s.status === "Fixed").length, 0);
+  const paid = books.reduce((n, b) => n + b.events.filter((e) => e.kind === "claimed" && !e.refund).length, 0);
+  const refusalBook = books.find((b) => b.events.some((e) => e.kind === "voided"));
+  const refusal = refusalBook?.events.find((e) => e.kind === "voided");
+  const refusalWhere = refusalBook && RETIRED && refusalBook.vaultAddress === RETIRED.vault ? ` of vault ${RETIRED.label}` : "";
 
   const steps = [
     {
@@ -17,8 +23,11 @@ export function HowItWorks({ book }: { book: Book }) {
       body: (
         <>
           Buying cover locks the most it can pay, in the same transaction, in a USDC vault on Stellar. Right now{" "}
-          <b className="font-semibold text-foam tabular-nums">{usd2(book.vault.locked)}</b> is locked behind {open.length} open{" "}
-          {open.length === 1 ? "cover" : "covers"}.
+          <b className="font-semibold text-foam tabular-nums">{usd2(locked)}</b> is locked behind {open.length} open{" "}
+          {open.length === 1 ? "cover" : "covers"}
+          {lockedRetired > 0 &&
+            RETIRED &&
+            `, ${lockedRetired === locked ? "all" : usd2(lockedRetired)} of it in the retired vault ${RETIRED.label}, whose covers still settle`}.
         </>
       ),
       href: "/vault",
@@ -41,12 +50,13 @@ export function HowItWorks({ book }: { book: Book }) {
       body: refusal ? (
         <>
           If the feed is frozen or a second source disagrees, the vault won&rsquo;t fix. The series is voided and every premium refunded.
-          On {day(refusal.ts)}, series {refusal.series} was refused because {voidReason(refusal.reason ?? 0)}.
+          On {day(refusal.ts)}, series {refusal.series}
+          {refusalWhere} was refused because {voidReason(refusal.reason ?? 0)}.
         </>
       ) : (
         <>If the feed is frozen or a second source disagrees, the vault won&rsquo;t fix. The series is voided and every premium refunded.</>
       ),
-      href: refusal ? `/ledger#series-${refusal.series}` : "/ledger",
+      href: refusal?.series !== undefined && refusalBook ? `/ledger#${seriesAnchor(refusalBook.vaultAddress, refusal.series)}` : "/ledger",
       cta: refusal ? "See the refusal" : "See the ledger",
     },
   ];

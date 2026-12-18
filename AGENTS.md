@@ -34,11 +34,12 @@ stellar contract build
 
 | What | ID |
 | --- | --- |
-| Weir vault | `CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK` |
+| Weir vault (current) | `CDG3WF7JTGEAPCOHP55WYETQJK6QBDC5SLR4UPQQJXE74RNAFUQF525O` |
+| Weir vault v1 (retired 2026-12-18: sells no cover; its open covers settle there) | `CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK` |
 | Reflector fiat oracle (EUR fixing) | `CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W` |
 | Reflector CEX oracle (EURC guard) | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` |
 
-Public series: 4 and 1. Every address and transaction is in [`deployments/testnet.json`](deployments/testnet.json); the proofs are in [`docs/EVIDENCE.md`](docs/EVIDENCE.md), with raw captures in [`docs/evidence/`](docs/evidence).
+Public series: 1 and 0 in the current vault (v1's were 4 and 1). The round trip that `verify` checks ran in v1. Every address and transaction is in [`deployments/testnet.json`](deployments/testnet.json); the proofs are in [`docs/EVIDENCE.md`](docs/EVIDENCE.md), with raw captures in [`docs/evidence/`](docs/evidence).
 
 ## Layout
 

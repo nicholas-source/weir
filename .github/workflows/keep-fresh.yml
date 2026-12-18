@@ -17,6 +17,6 @@ jobs:
     steps:
       - name: Request each page
         run: |
-          for path in / /ledger /vault /covers /cover/0 /cover/5; do
+          for path in / /ledger /vault /covers /v1/cover/0 /v1/cover/5; do
             curl -s -o /dev/null -w "$path %{http_code}\n" --max-time 60 "https://weir-omega.vercel.app$path"
           done

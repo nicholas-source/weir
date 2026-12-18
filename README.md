@@ -5,7 +5,7 @@
 [![ci](https://github.com/nicholas-source/weir/actions/workflows/ci.yml/badge.svg)](https://github.com/nicholas-source/weir/actions/workflows/ci.yml)
 [Live app](https://weir-omega.vercel.app) ·
 [Demo video (2:55)](https://youtu.be/zuaJcHYKHPY) ·
-[Vault on testnet](https://stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK) ·
+[Vault on testnet](https://stellar.expert/explorer/testnet/contract/CDG3WF7JTGEAPCOHP55WYETQJK6QBDC5SLR4UPQQJXE74RNAFUQF525O) ·
 [Proof](#proof-nothing-here-is-a-mockup) ·
 [How to run](#how-to-run) ·
 [Limits](#limits)
@@ -31,12 +31,12 @@ Weir sells **capped FX cover** from a USDC vault on Stellar. A cover pays the di
 
 1. [The first screen](https://weir-omega.vercel.app): type your own invoice amount and the vault quotes it live. A minute.
 2. [The ledger](https://weir-omega.vercel.app/ledger): every series, how it was fixed or why it was refused, and who was paid, each with its transaction. A minute.
-3. [A cover's page](https://weir-omega.vercel.app/cover/5): one cover sold, fixed from the oracle and paid, step by step. Thirty seconds.
+3. [A cover's page](https://weir-omega.vercel.app/v1/cover/5): one cover sold, fixed from the oracle and paid, step by step. Thirty seconds.
 4. `npm run verify`: checks a paid cover's fixing against the oracle's own answer for the expiry slot and recomputes the payout, with no keys. A minute.
 
 ## Proof: nothing here is a mockup
 
-Everything below is on Stellar testnet now. One full round trip ran on 2026-12-14 against the real Reflector oracle ([script](scripts/testnet-round-trip.sh), [state](deployments/testnet.json)):
+Everything below is on Stellar testnet now. It ran in Weir's first vault, [v1](https://stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK), which was replaced on 2026-12-18 by the [current vault](https://stellar.expert/explorer/testnet/contract/CDG3WF7JTGEAPCOHP55WYETQJK6QBDC5SLR4UPQQJXE74RNAFUQF525O) to fix the void race described under [Limits](#limits). v1 stays on testnet: its settled series and payments are unchanged, its open covers stay funded and settle there, and the ledger shows it as a retired vault. One full round trip ran on 2026-12-14 against the real Reflector oracle ([script](scripts/testnet-round-trip.sh), [state](deployments/testnet.json)):
 
 | Step | What happened | Transaction |
 | --- | --- | --- |
@@ -59,10 +59,10 @@ Two contract faults surfaced only on testnet and are fixed, with regression test
 ```bash
 git clone https://github.com/nicholas-source/weir && cd weir
 npm ci
-npm run verify      # reads the vault, the paid cover and the live series from testnet; no keys
+npm run verify      # reads the current vault, the paid cover in v1 and the live series from testnet; no keys
 ```
 
-`verify` checks the round trip's fixing against the Reflector oracle's own record for the expiry slot, recomputes the payout from it and checks the vault's accounting. Reflector keeps about 21 hours of history, so after that the record is read from the network's trace of the fix transaction (saved in [`docs/evidence/E-007`](docs/evidence/E-007)): the price the oracle returned to the vault, inside that transaction, which Horizon confirms succeeded. In a browser, with no wallet: the [vault contract](https://stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK) and the [Reflector fiat oracle](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W).
+`verify` checks the round trip's fixing against the Reflector oracle's own record for the expiry slot, recomputes the payout from it and checks the vault's accounting. Reflector keeps about 21 hours of history, so after that the record is read from the network's trace of the fix transaction (saved in [`docs/evidence/E-007`](docs/evidence/E-007)): the price the oracle returned to the vault, inside that transaction, which Horizon confirms succeeded. In a browser, with no wallet: the [current vault](https://stellar.expert/explorer/testnet/contract/CDG3WF7JTGEAPCOHP55WYETQJK6QBDC5SLR4UPQQJXE74RNAFUQF525O), the [first vault, v1](https://stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK) and the [Reflector fiat oracle](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W).
 
 ## How it works
 
@@ -95,7 +95,7 @@ Contracts (Rust 1.100.1, target `wasm32v1-none`, Stellar CLI 30.0.1):
 
 ```bash
 cd contracts
-cargo test            # 35 tests: vault invariants, pricing against the reference, settlement
+cargo test            # 36 tests: vault invariants, pricing against the reference, settlement
 stellar contract build
 ```
 
@@ -109,8 +109,8 @@ Buy from the page with a Stellar wallet on testnet (Varial, xBull, Albedo, LOBST
 
 ## Limits
 
-- **Testnet only, and not audited.** The vault's liquidity (41,000 USDC) is seeded by this project ([E-010, E-015](docs/EVIDENCE.md)), and every cover sold so far was bought by this project's own test accounts; the ledger marks them.
-- **A void race in the deployed vault, found in review on 2026-12-18.** Reflector posts a slot's record about 25 seconds after the slot, and the deployed vault lets anyone void a series in that gap, turning a fixing into refunds. The fix (a missing record voids only once the 12-hour fix window has closed) and two tests that fail without it are on the [`void-race`](https://github.com/nicholas-source/weir/tree/void-race) branch; a new vault with it is deployed in the next trading session, before any public series fixes.
+- **Testnet only, and not audited.** The vault's liquidity is seeded by this project: 41,000 USDC went into v1 ([E-010, E-015](docs/EVIDENCE.md)), and on 2026-12-18 its free 29,063.51 USDC moved to the current vault ([E-017](docs/EVIDENCE.md)). Every cover sold so far was bought by this project's own test accounts; the ledger marks them.
+- **A void race, found in review on 2026-12-18 and fixed the same day.** Reflector posts a slot's record about 25 seconds after the slot, and v1 let anyone void a series in that gap, turning a fixing into refunds. In the current vault a missing record voids a series only once the 12-hour fix window has closed; two tests fail without the fix ([`cover.rs`](contracts/vault/src/cover.rs), [`test_cover.rs`](contracts/vault/src/test_cover.rs)). v1 still has the race; its two open series fix on 15 Jan 2027. The current vault has sold one cover so far (€1,000 on series 0, bought by a project test account, [E-017](docs/EVIDENCE.md)) and none of its series has fixed yet, so its fix and payout path is proven by the tests and by v1's settlements, not yet by a settlement of its own.
 - **Testnet can be reset.** None is scheduled: Stellar's [network docs](https://developers.stellar.org/docs/networks) (read 2026-12-16) list no more resets in 2026 and none announced for 2027, with at least two weeks' notice. Every transaction cited here is captured in [`docs/evidence/`](docs/evidence) so the proof outlives a reset.
 - **Testnet price feeds are imperfect.** Reflector's testnet fiat EUR held one value overnight and updates coarsely in the evening ([E-002](docs/evidence/E-002-reflector-fx-feed-2026-12-14.txt), [E-008](docs/evidence/E-008-eur-evening-testnet-vs-mainnet.txt)); Weir refuses to fix on such a record, which is why fixings are set in trading hours.
 - **The guard limit is provisional.** The public series checks EURC within 30 bp, set from a handful of readings. On 2026-12-16 EURC sat 30.1 bp below fiat EUR at a fixing, so the short test series that proved the payout used 50 bp, labelled on the ledger ([D-017](docs/DECISIONS.md)). A Chainlink guard is not built.

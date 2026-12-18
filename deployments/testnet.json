@@ -46,8 +46,8 @@
       }
     }
   ],
-  "vault": "CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK",
-  "wasm_sha256": "e83873dc5a50fc68a99cf17d7c7c39ba65b5ce0adfda875aaaccbeeb1b74f5c2",
+  "vault": "CDG3WF7JTGEAPCOHP55WYETQJK6QBDC5SLR4UPQQJXE74RNAFUQF525O",
+  "wasm_sha256": "e53074a4997f501e57b6e2a82e2171bf809c5ad19d3b0ca829f90ab4f393aab6",
   "txs": {
     "deposit": "f88180724ada6da5dae1791e6aa3ed9ebf378d559d3b2eb17dfb6fea0ad661ce",
     "create_series": "80c848b6b8de72acc48019d846d6172cc5fa86e13590114fa36775ab1ba37eaa",
@@ -87,15 +87,16 @@
       "spot_timestamp": 1797273000
     },
     "cover": 0,
-    "claimed": "59948402"
+    "claimed": "59948402",
+    "vault": "CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK"
   },
   "cpu": {
     "quote": 3641454,
     "fix": 8089913
   },
   "public_series": {
-    "id": 1,
-    "tx": "3ffb8fc9fa77e4454151a6b3ebb5f04fa59ba0250d8b8598fb6ad043a07d9575",
+    "id": 0,
+    "tx": "b884d19857490ee64135c024e4a7a6ea9af6e834fef53a9d97802c611dcdaf7b",
     "note": "EUR call, strike 1.0808, ceiling 1.1008, fixing 2027-01-15 14:00 UTC, sigma 6%, guard EURC 30 bp"
   },
   "lp_topup": {
@@ -148,8 +149,8 @@
     "note": "EUR call 1.0727-1.0777, fixing 2026-12-16 11:25 UTC, sigma 6%, guard EURC 50 bp (test setting)"
   },
   "public_series_wide": {
-    "id": 4,
-    "tx": "e2ae8c06fb502f24ae27d0c7501ac2ea58848003f3f0eb6ccb34e06675110923",
+    "id": 1,
+    "tx": "7c8975333053a98c615707f1e96e52740e366f58d5b4bec879589b44573f66ad",
     "note": "EUR call, strike 1.0808, ceiling 1.18, fixing 2027-01-15 14:00 UTC, sigma 6%, guard EURC 30 bp"
   },
   "lp_topup_2": {
@@ -172,5 +173,29 @@
       "GCAPXRA2W6SDYS5QL26DPTBP5BWUVXYWEFZB2R4KERAOMHHI7FW3IC4V",
       "GDBNJMX7XXCSAFCTQQOTIP55ORTVZPED2B56QNRYV4MWK3DTASOE6OXI"
     ]
+  },
+  "v2_seed": {
+    "upload": "4e2976b8b8f36db194a6d23f7c1edf5a1be63ef33d39a59888e8c3f33654bdee",
+    "deploy": "4b8ac527405a9adb591548236dde6dfe9e42d0ba231c9699d64bacbda6fec0fc",
+    "v1_withdraw": [
+      "e5db4418ac5daec915a3b682186661cf5d73c5c85629a5389414bafb1990935a",
+      "ebea096c8eb37ee1829c94041b2cb6a800a198257096b24cee351286ab51e5d1"
+    ],
+    "deposit": [
+      "8445d506d7cc355c0580b492bc5a546a21a7c4d408b5fb90dfc4f3fd2fff0888",
+      "9b808c678dabaf9162d3cc65fe5e8bc0e396ca648e3547c1ed47c5381647a980"
+    ],
+    "usdc": "29063.5061375",
+    "buy_cover_0": "6813ddc283a22030e0eff71a1aaa5d01171168e76100c61b6c0205c9e623ab94"
+  },
+  "retired": {
+    "vault": "CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK",
+    "label": "v1",
+    "public_series": [
+      4,
+      1
+    ],
+    "retired_on": "2026-12-18",
+    "reason": "Its void rule let anyone void a series in the minutes before the oracle posted the expiry record. Its free liquidity moved to the current vault; its open covers stay funded and settle here."
   }
 }

@@ -177,6 +177,5 @@ export function CoverNoteView({ r, footer, level = 3, minted = false }: { r: Not
 
 /** The receipt on the first screen: cover 0 from the testnet round trip. */
 export function CoverNote({ s }: { s: Snapshot }) {
-  const r = s.receipt;
-  return <CoverNoteView r={{ ...r, vault: s.contracts.vault }} />;
+  return <CoverNoteView r={s.receipt} />;
 }

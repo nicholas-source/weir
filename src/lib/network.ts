@@ -24,6 +24,8 @@ export const FEATURED = {
   series: PUBLIC_SERIES[0],
   notional: 50_000,
   receiptCover: deployment.round_trip.cover,
+  /** The vault the round trip ran in: the receipt is read from there, retired or not. */
+  receiptVault: deployment.round_trip.vault,
 } as const;
 
 /** Simulations need a source account; any existing testnet account works. Reads never sign. */

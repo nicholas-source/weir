@@ -8,7 +8,8 @@ Weir sells capped FX cover on stablecoin invoices from a USDC vault on Stellar. 
 
 - Live app, read from Stellar testnet every five minutes: https://weir-omega.vercel.app
 - Source, contracts and tests: https://github.com/nicholas-source/weir
-- Vault contract on testnet: https://stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK
+- Vault contract on testnet: https://stellar.expert/explorer/testnet/contract/CDG3WF7JTGEAPCOHP55WYETQJK6QBDC5SLR4UPQQJXE74RNAFUQF525O
+- The first vault, v1, retired on 2026-12-18 and still settling its open covers (the round trip ran here): https://stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK
 - A full round trip on testnet (deposit, series, buy, fix, claim), with every transaction: https://github.com/nicholas-source/weir/blob/main/docs/EVIDENCE.md
 - Decisions and their reasons: https://github.com/nicholas-source/weir/blob/main/docs/DECISIONS.md
 - Verified dependency facts and traps (Reflector, Circle USDC, Soroban): https://github.com/nicholas-source/weir/blob/main/docs/CONTEXT.md

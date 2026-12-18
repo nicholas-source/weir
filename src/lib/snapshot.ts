@@ -45,6 +45,8 @@ export type Snapshot = {
   options: { id: number; strike: number; ceiling: number; expiry: number; premium: number; maxPayout: number }[];
   history: Point[];
   receipt: {
+    /** The vault that holds the cover: the round trip's, which may be a retired vault. */
+    vault: string;
     cover: number;
     series: number;
     noteId: string;
@@ -114,9 +116,9 @@ export async function readSnapshot(): Promise<Snapshot> {
     readVault(),
     readSeries(FEATURED.series),
     readQuote(FEATURED.series, notional),
-    readCover(FEATURED.receiptCover),
+    readCover(FEATURED.receiptCover, FEATURED.receiptVault),
   ]);
-  const receiptSeries = await readSeries(cover.value.series);
+  const receiptSeries = await readSeries(cover.value.series, FEATURED.receiptVault);
   const options = await Promise.all(
     PUBLIC_SERIES.map(async (id) => {
       const [sr, qt] = await Promise.all([readSeries(id), readQuote(id, notional)]);
@@ -141,7 +143,7 @@ export async function readSnapshot(): Promise<Snapshot> {
   const payout =
     rStatus === "Fixed" ? Number((c.notional * rs.payout_per_unit) / WAD) / UNIT : rStatus === "Void" ? usd(c.premium) : null;
   const id = noteId(
-    fingerprint(coverKey(CONTRACTS.vault, FEATURED.receiptCover, c.series, px(rs.terms.strike), px(rs.terms.bound), Number(rs.terms.expiry), usd(c.notional))),
+    fingerprint(coverKey(FEATURED.receiptVault, FEATURED.receiptCover, c.series, px(rs.terms.strike), px(rs.terms.bound), Number(rs.terms.expiry), usd(c.notional))),
   );
 
   return {
@@ -170,6 +172,7 @@ export async function readSnapshot(): Promise<Snapshot> {
     options,
     history,
     receipt: {
+      vault: FEATURED.receiptVault,
       cover: FEATURED.receiptCover,
       series: c.series,
       noteId: id,

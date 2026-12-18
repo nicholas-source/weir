@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { paysWhen, type CoverView, type SeriesView } from "@/lib/book";
 import { eur, short, stamp, usd2, usd2down } from "@/lib/format";
-import { isProjectAccount } from "@/lib/network";
+import { CONTRACTS, coverHref, isProjectAccount } from "@/lib/network";
 
 /** Where a cover stands, in one phrase: what the vault holds for it, owes it, or paid it. */
 export function coverState(c: CoverView, s: SeriesView): string {
@@ -10,8 +10,18 @@ export function coverState(c: CoverView, s: SeriesView): string {
   return `${usd2(c.maxPayout)} locked`;
 }
 
-/** Covers as rows that open their note. */
-export function CoverList({ covers, series, showOwner = true }: { covers: CoverView[]; series: SeriesView[]; showOwner?: boolean }) {
+/** Covers as rows that open their note, in the given vault (the current one by default). */
+export function CoverList({
+  covers,
+  series,
+  showOwner = true,
+  vault = CONTRACTS.vault,
+}: {
+  covers: CoverView[];
+  series: SeriesView[];
+  showOwner?: boolean;
+  vault?: string;
+}) {
   return (
     <ul className="grid gap-2">
       {covers.map((c) => {
@@ -19,7 +29,7 @@ export function CoverList({ covers, series, showOwner = true }: { covers: CoverV
         return (
           <li key={c.id}>
             <Link
-              href={`/cover/${c.id}`}
+              href={coverHref(vault, c.id)}
               className="grid min-h-11 gap-x-4 gap-y-0.5 rounded-xl border border-rule px-4 py-3 no-underline transition-colors hover:border-mist sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
             >
               <span>

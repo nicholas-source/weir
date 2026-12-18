@@ -8,6 +8,7 @@ import { HowItWorks } from "@/components/how-it-works";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { Signature } from "@/components/signature";
 import type { Variant } from "@/components/signature-live";
+import { coverHref } from "@/lib/network";
 import {
   day,
   usd2,
@@ -15,7 +16,7 @@ import {
 import type { Book } from "@/lib/book";
 import type { Snapshot } from "@/lib/snapshot";
 
-export function FirstScreen({ s, book, variant }: { s: Snapshot; book: Book; variant: Variant }) {
+export function FirstScreen({ s, book, retired = null, variant }: { s: Snapshot; book: Book; retired?: Book | null; variant: Variant }) {
   const q = s.quote;
   const ser = s.series;
   return (
@@ -92,7 +93,7 @@ export function FirstScreen({ s, book, variant }: { s: Snapshot; book: Book; var
               </p>
               <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-1 font-head font-semibold">
                 <li>
-                  <Link className="inline-flex min-h-11 items-center text-foam underline underline-offset-4" href={`/cover/${s.receipt.cover}`}>
+                  <Link className="inline-flex min-h-11 items-center text-foam underline underline-offset-4" href={coverHref(s.receipt.vault, s.receipt.cover)}>
                     Open this note
                   </Link>
                 </li>
@@ -114,7 +115,7 @@ export function FirstScreen({ s, book, variant }: { s: Snapshot; book: Book; var
             </div>
             <CoverNote s={s} />
           </section>
-        <HowItWorks book={book} />
+        <HowItWorks books={retired ? [book, retired] : [book]} />
       </main>
 
       <SiteFooter book={book} />

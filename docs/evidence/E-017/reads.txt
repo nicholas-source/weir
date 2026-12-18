@@ -1,0 +1,20 @@
+# Read 2026-12-18T18:46:22Z
+## v2 state
+{"asset":"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA","free_assets":"290635061375","locked":"0","total_assets":"290635061375","total_shares":"290635061375000000"}
+## v2 series 0
+{"fixing_price":"0","fixing_timestamp":0,"locked":"0","payout_per_unit":"0","premiums":"0","price_decimals":14,"sold":"0","status":"Open","terms":{"asset":{"Other":"EUR"},"bound":"110080000000000","expiry":1800021600,"guard":{"Reflector":{"asset":{"Other":"EURC"},"max_divergence_bps":30,"oracle":"CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63"}},"kind":"Call","max_unchanged_slots":12,"oracle":"CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W","sigma":"60000000000000000","strike":"108080000000000"}}
+## v2 quote series 0, EUR 50,000
+{"max_payout":"10000000000","premium":"1373859030","spot":"107040000000000","spot_timestamp":1797619500}
+## v2 series 1
+{"fixing_price":"0","fixing_timestamp":0,"locked":"0","payout_per_unit":"0","premiums":"0","price_decimals":14,"sold":"0","status":"Open","terms":{"asset":{"Other":"EUR"},"bound":"118000000000000","expiry":1800021600,"guard":{"Reflector":{"asset":{"Other":"EURC"},"max_divergence_bps":30,"oracle":"CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63"}},"kind":"Call","max_unchanged_slots":12,"oracle":"CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W","sigma":"60000000000000000","strike":"108080000000000"}}
+## v2 quote series 1, EUR 50,000
+{"max_payout":"49600000000","premium":"1541784574","spot":"107040000000000","spot_timestamp":1797619500}
+## v1 state after withdrawal
+{"asset":"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA","free_assets":"1","locked":"130891365450","total_assets":"130891365451","total_shares":"124920960724362833"}
+## wasm sha256
+e53074a4997f501e57b6e2a82e2171bf809c5ad19d3b0ca829f90ab4f393aab6  contracts/target/wasm32v1-none/release/weir_vault.wasm
+## after the buy, 2026-12-18T18:53:00Z
+## v2 cover 0
+{"claimed":false,"max_payout":"200000000","notional":"10000000000","owner":"GDNSGQ4L34R63626EZGM6F2GDN2JZF2EGL7IDF7VFPQ4MQUMPUXHOXZL","premium":"27474511","series":0}
+## v2 state
+{"asset":"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA","free_assets":"290435061375","locked":"227474511","total_assets":"290662535886","total_shares":"290635061375000000"}

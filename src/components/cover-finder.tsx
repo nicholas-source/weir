@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Book } from "@/lib/book";
 import { short } from "@/lib/format";
+import { RETIRED } from "@/lib/network";
 import { CoverList } from "./cover-list";
 import { LAST_ADDRESS_KEY, WalletPicker, useWallet } from "./wallet-context";
 
-/** Finds the covers an account owns: the connected wallet's, or any address pasted in. */
-export function CoverFinder({ book }: { book: Book }) {
+/** Finds the covers an account owns, the connected wallet's or any address pasted in: in the
+ *  current vault, and in the retired one when there is one. */
+export function CoverFinder({ book, retired = null }: { book: Book; retired?: Book | null }) {
   const { address, loadWallets } = useWallet();
   const [typed, setTyped] = useState("");
   const [looked, setLooked] = useState<string | null>(null);
@@ -34,6 +36,7 @@ export function CoverFinder({ book }: { book: Book }) {
   }, []);
   const owner = looked ?? address;
   const mine = owner ? book.covers.filter((c) => c.owner === owner).reverse() : [];
+  const mineRetired = owner && retired ? retired.covers.filter((c) => c.owner === owner).reverse() : [];
 
   const look = (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,11 +130,21 @@ export function CoverFinder({ book }: { book: Book }) {
             </div>
           ) : (
             <p className="mt-3 text-mist">
-              This account hasn&rsquo;t bought cover from this vault.{" "}
+              This account hasn&rsquo;t bought cover from the current vault.{" "}
               <Link href="/" className="font-semibold text-foam underline underline-offset-4">
                 Buy cover on an invoice
               </Link>
             </p>
+          )}
+          {retired && RETIRED && mineRetired.length > 0 && (
+            <>
+              <h3 className="mt-5 font-head text-label font-semibold tracking-[0.08em] text-dim uppercase">
+                In the retired vault {RETIRED.label} · {mineRetired.length}
+              </h3>
+              <div className="mt-3">
+                <CoverList covers={mineRetired} series={retired.series} showOwner={false} vault={retired.vaultAddress} />
+              </div>
+            </>
           )}
         </div>
       )}

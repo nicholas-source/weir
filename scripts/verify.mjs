@@ -48,9 +48,12 @@ console.log(`Vault: ${usdc(state.total_assets)} total, ${usdc(state.locked)} loc
 check(state.locked <= state.total_assets, "locked collateral never exceeds the vault's assets");
 check(state.free_assets === state.total_assets - state.locked, "free assets = total − locked");
 
+// The round trip ran in the vault named beside it, which may be a retired one.
+const rtVault = deployment.round_trip.vault;
 const coverId = deployment.round_trip.cover;
-const cover = await read(vault, "cover", u32(coverId));
-const series = await read(vault, "series", u32(cover.series));
+if (rtVault !== vault) console.log(`\nThe round trip ran in the retired vault ${rtVault}.`);
+const cover = await read(rtVault, "cover", u32(coverId));
+const series = await read(rtVault, "series", u32(cover.series));
 const t = series.terms;
 console.log(`\nCover ${coverId} on series ${cover.series}: ${Number(cover.notional) / 1e7} EUR, strike ${px(t.strike)}, ceiling ${px(t.bound)}, expiry ${utc(t.expiry)}`);
 console.log(`Status ${series.status[0]}, fixing ${px(series.fixing_price)} at ${utc(series.fixing_timestamp)}, claimed ${cover.claimed}`);
