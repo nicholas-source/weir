@@ -6,7 +6,7 @@ import { coverView, seriesState, seriesView, type BookEvent, type CoverView, typ
 import { readCover, readSeries } from "@/lib/chain";
 import { voidReason } from "@/lib/errors";
 import { eur, rate, short, stamp, usd2, usd7 } from "@/lib/format";
-import { CONTRACTS, NETWORK } from "@/lib/network";
+import { CONTRACTS, NETWORK, isProjectAccount } from "@/lib/network";
 import { CopyLink } from "./copy-link";
 import { CoverNoteView } from "./cover-note";
 import { SettleCover } from "./settle-cover";
@@ -171,6 +171,7 @@ export function CoverLive({ initialCover, initialSeries, events, readAt }: { ini
                 <a className="font-code underline decoration-rule underline-offset-4" href={`${NETWORK.explorer}/account/${c.owner}`}>
                   {short(c.owner)}
                 </a>
+                {isProjectAccount(c.owner) && <span className="text-dim"> · this project’s test account</span>}
               </dd>
               <dt className="text-dim">Series</dt>
               <dd>

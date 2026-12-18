@@ -6,6 +6,7 @@ import { eventFor, loadBook, paysWhen, seriesState, type Book, type CoverView, t
 import { precheck } from "@/lib/chain";
 import { explain, voidReason } from "@/lib/errors";
 import { eur, short, stamp, usd2, usd7 } from "@/lib/format";
+import { isProjectAccount } from "@/lib/network";
 import { TxLink } from "./tx-link";
 import { WalletPicker, useWallet } from "./wallet-context";
 
@@ -267,7 +268,8 @@ function CoverRow({
         <Link href={`/cover/${c.id}`} className="font-semibold text-foam underline decoration-rule underline-offset-4 hover:decoration-mist">
           Cover {c.id}
         </Link>{" "}
-        · <span className="font-code">{short(c.owner)}</span> · {eur(c.notional)} · premium {usd2(c.premium)}
+        · <span className="font-code">{short(c.owner)}</span>
+        {isProjectAccount(c.owner) && " (this project’s test account)"} · {eur(c.notional)} · premium {usd2(c.premium)}
         {c.owed != null && (
           <>
             {" "}

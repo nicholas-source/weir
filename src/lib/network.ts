@@ -32,3 +32,7 @@ export const READER = deployment.admin;
 export const ORACLE_DECIMALS = 14;
 export const TOKEN_DECIMALS = 7;
 export const SLOT_SECONDS = 300;
+
+/** Testnet accounts this project controls (deployments/testnet.json): covers they own are labelled. */
+const PROJECT_ACCOUNTS = new Set<string>(deployment.project_accounts.addresses);
+export const isProjectAccount = (address: string) => PROJECT_ACCOUNTS.has(address);

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { paysWhen, type CoverView, type SeriesView } from "@/lib/book";
 import { eur, short, stamp, usd2, usd2down } from "@/lib/format";
+import { isProjectAccount } from "@/lib/network";
 
 /** Where a cover stands, in one phrase: what the vault holds for it, owes it, or paid it. */
 export function coverState(c: CoverView, s: SeriesView): string {
@@ -34,6 +35,7 @@ export function CoverList({ covers, series, showOwner = true }: { covers: CoverV
                     <>
                       {" "}
                       · <span className="font-code">{short(c.owner)}</span>
+                      {isProjectAccount(c.owner) && " (this project’s test account)"}
                     </>
                   )}
                   {!s.isPublic && " · test series"}

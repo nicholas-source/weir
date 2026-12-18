@@ -21,12 +21,18 @@ Weir sells **capped FX cover** from a USDC vault on Stellar. A cover pays the di
 
 **Who it's for:** a business that owes a known euro amount later and pays in dollar stablecoins: an importer settling euro suppliers in USDC, an agency or freelancer whose costs are in euros, a platform paying out to European sellers. It caps the dollar cost of that one invoice today, for a premium, without a credit line or a bank account in the euro. On the other side are liquidity providers, who fund the vault and earn the premiums.
 
+**Why not hold EURC, or take a bank forward?** Buying the euros today ties up the whole invoice now, and keeps none of the gain if the euro falls before the due date. A bank forward fixes the rate both ways, so you keep none of that gain either, and it usually needs a credit line with an FX provider. A Weir cover costs a premium and nothing else: on 18 Dec 2026, with the testnet oracle at 1.0704, the vault quoted $154.35 to cap a €50,000 invoice up to EUR/USD 1.18 (0.29% of the invoice's $53,520 cost that day) and $137.51 up to 1.1008 (0.26%). If the euro falls, you pay the lower rate.
+
+**Invoice dates.** A series can expire at any five-minute oracle slot the vault admin chooses, from ten minutes ahead. Today two series are on sale, both fixing on Fri 15 Jan 2027 at 14:00 UTC; an invoice due on another date needs a series for that date.
+
+**Related work on Stellar.** [Hedgehog FX Swap](https://communityfund.stellar.org/submissions/rec5LpAd2YYGkMTnZ) (SCF #21) swaps stablecoin principal and swaps it back at maturity at a forward rate. [Soroban Smart Option Contract](https://communityfund.stellar.org/submissions/recZCNsXQQM03va9Q) (SCF #14) settles options from an oracle fed by its own price service. [Lusty](https://lusty.finance) sells covered calls and cash-secured puts on XLM and BTC for yield, on testnet. Weir differs in what it sells and how it settles: a capped cover on one invoice, its whole maximum payout locked at sale, fixed from the public Reflector record for one five-minute slot, and refused, voided and refunded when that record is frozen or disagrees with a second source.
+
 **Judges, start here** (no wallet needed for any of it):
 
 1. [The first screen](https://weir-omega.vercel.app): type your own invoice amount and the vault quotes it live. A minute.
 2. [The ledger](https://weir-omega.vercel.app/ledger): every series, how it was fixed or why it was refused, and who was paid, each with its transaction. A minute.
 3. [A cover's page](https://weir-omega.vercel.app/cover/5): one cover sold, fixed from the oracle and paid, step by step. Thirty seconds.
-4. `npm run verify`: recomputes a payout from the oracle's own record, with no keys. A minute.
+4. `npm run verify`: checks a paid cover's fixing against the oracle's own answer for the expiry slot and recomputes the payout, with no keys. A minute.
 
 ## Proof: nothing here is a mockup
 
@@ -56,7 +62,7 @@ npm ci
 npm run verify      # reads the vault, the paid cover and the live series from testnet; no keys
 ```
 
-`verify` recomputes the round trip's payout from the oracle's own record for the expiry slot and checks the vault's accounting. In a browser, with no wallet: the [vault contract](https://stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK) and the [Reflector fiat oracle](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W).
+`verify` checks the round trip's fixing against the Reflector oracle's own record for the expiry slot, recomputes the payout from it and checks the vault's accounting. Reflector keeps about 21 hours of history, so after that the record is read from the network's trace of the fix transaction (saved in [`docs/evidence/E-007`](docs/evidence/E-007)): the price the oracle returned to the vault, inside that transaction, which Horizon confirms succeeded. In a browser, with no wallet: the [vault contract](https://stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK) and the [Reflector fiat oracle](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W).
 
 ## How it works
 
@@ -103,7 +109,8 @@ Buy from the page with a Stellar wallet on testnet (Varial, xBull, Albedo, LOBST
 
 ## Limits
 
-- **Testnet only, and not audited.** The vault's liquidity (41,000 USDC) is seeded by this project ([E-010, E-015](docs/EVIDENCE.md)).
+- **Testnet only, and not audited.** The vault's liquidity (41,000 USDC) is seeded by this project ([E-010, E-015](docs/EVIDENCE.md)), and every cover sold so far was bought by this project's own test accounts; the ledger marks them.
+- **A void race in the deployed vault, found in review on 2026-12-18.** Reflector posts a slot's record about 25 seconds after the slot, and the deployed vault lets anyone void a series in that gap, turning a fixing into refunds. The fix (a missing record voids only once the 12-hour fix window has closed) and two tests that fail without it are on the [`void-race`](https://github.com/nicholas-source/weir/tree/void-race) branch; a new vault with it is deployed in the next trading session, before any public series fixes.
 - **Testnet can be reset.** None is scheduled: Stellar's [network docs](https://developers.stellar.org/docs/networks) (read 2026-12-16) list no more resets in 2026 and none announced for 2027, with at least two weeks' notice. Every transaction cited here is captured in [`docs/evidence/`](docs/evidence) so the proof outlives a reset.
 - **Testnet price feeds are imperfect.** Reflector's testnet fiat EUR held one value overnight and updates coarsely in the evening ([E-002](docs/evidence/E-002-reflector-fx-feed-2026-12-14.txt), [E-008](docs/evidence/E-008-eur-evening-testnet-vs-mainnet.txt)); Weir refuses to fix on such a record, which is why fixings are set in trading hours.
 - **The guard limit is provisional.** The public series checks EURC within 30 bp, set from a handful of readings. On 2026-12-16 EURC sat 30.1 bp below fiat EUR at a fixing, so the short test series that proved the payout used 50 bp, labelled on the ledger ([D-017](docs/DECISIONS.md)). A Chainlink guard is not built.
