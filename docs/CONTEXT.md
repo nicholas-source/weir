@@ -7,7 +7,8 @@ Verified facts about everything this project depends on. Each entry says how it 
 | Name | Kind | ID | Endpoint | Explorer | Verified |
 | --- | --- | --- | --- | --- | --- |
 | Stellar testnet | Chain | Passphrase `Test SDF Network ; September 2015`, Protocol 30 | RPC via `stellar --network testnet`; Horizon `https://horizon-testnet.stellar.org` | stellar.expert/explorer/testnet | 2026-12-14, CLI invocations |
-| Weir vault (testnet) | Contract | `CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK` (WASM sha256 `e83873dc5a50fc68…`) | `deployments/testnet.json` | stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK | 2026-12-14, E-007 |
+| Weir vault (testnet, current) | Contract | `CDG3WF7JTGEAPCOHP55WYETQJK6QBDC5SLR4UPQQJXE74RNAFUQF525O` (WASM sha256 `e53074a4…`, matches the code fetched from the chain) | `deployments/testnet.json` | stellar.expert/explorer/testnet/contract/CDG3WF7JTGEAPCOHP55WYETQJK6QBDC5SLR4UPQQJXE74RNAFUQF525O | 2026-12-18, E-017 |
+| Weir vault v1 (testnet, retired) | Contract | `CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK` (WASM sha256 `e83873dc5a50fc68…`); sells no cover (1 stroop free), its open covers settle there | `deployments/testnet.json` → `retired`, `round_trip.vault` | stellar.expert/explorer/testnet/contract/CC3PDJIITPAHINEPTV3EGOKHOB734UEI5OPLXUXAWGJCIZOTO7SEDXIK | 2026-12-18, E-017 |
 | Vercel | Hosting | Project `weir` | Production: `https://weir-omega.vercel.app` | Vercel dashboard | 2026-12-14, E-001 |
 
 Testnet resets: Stellar's network docs say no more resets are scheduled for 2026, none has been announced for 2027, and resets are announced at least two weeks ahead (read 2026-12-12, re-read 2026-12-16). Every cited transaction is still captured in `docs/evidence/`.
@@ -38,6 +39,10 @@ Testnet resets: Stellar's network docs say no more resets are scheduled for 2026
 - Fixed-point Black-76 pricing of a call spread fits easily: a throwaway spike before the build window used 2,717,552 instructions (0.68% of the limit) and 1.16 MB, with worst relative error 9.5e-5 against a floating-point reference over 20 cases. The spike is not in this repository; the pricing contract is written fresh. Overflow traps it found: the notional multiply needs a split multiply; the year fraction must be computed as `t * S / YEAR`; clamp N(x) for |x| > 10.
 
 ## Traps
+
+- **A vault cannot be changed in place.** It has no upgrade function, so a contract fix means a new vault: move free liquidity with `max_withdraw_shares` then `withdraw` and `deposit`, recreate series by copying `series` terms, and register the old one as `retired` in `deployments/testnet.json` (the site, the receipt and `verify` read it from there). Verified 2026-12-18 (E-017).
+- **`scripts/testnet-round-trip.sh` rewrites `round_trip` and `txs`** and writes into `docs/evidence/E-007`, which `verify` reads. Don't run it against the current vault without giving it its own evidence folder.
+- **Series ids restart per vault.** v2's public series are 0 and 1; v1's were 4 and 1. Links use `coverHref` and `seriesAnchor`, never a hard-coded id.
 
 - **Reflector can serve a stale value under a fresh timestamp.** On testnet, EUR held Friday's 1.0820 from Sunday 21:25 UTC to Monday 11:10 UTC with every slot timestamped, 15–23 bp away from mainnet (E-002). A timestamp check cannot detect this; a second-source comparison can.
 - `price(asset, timestamp)` rounds the timestamp down to its 300 s slot; future or out-of-window timestamps return null.
