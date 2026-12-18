@@ -55,7 +55,7 @@ export function SignatureLive({
 
   return (
     <figure
-      aria-label="Signature component"
+      aria-label="The invoice cost, oracle record by record, against its ceiling"
       className="rounded-[18px] border border-rule bg-gradient-to-b from-river-raised to-river p-3.5 sm:p-5"
     >
       <figcaption className="flex items-baseline justify-between gap-4 font-head text-small font-semibold text-mist">
