@@ -491,7 +491,9 @@ impl Vault {
 
     /// Voids a series, so every cover can reclaim its premium. Allowed when the
     /// fix window has closed without a fixing, or when, after expiry, the
-    /// expiry record fails the same checks `fix` applies. Re-checks itself.
+    /// posted expiry record fails the checks `fix` applies (frozen, or diverging
+    /// from the guard). A record not yet posted voids only once the window has
+    /// closed. Re-checks itself.
     pub fn void(env: Env, series: u32) -> Result<u32, Error> {
         let mut s = load_series(&env, series)?;
         if s.status != SeriesStatus::Open {
@@ -506,6 +508,12 @@ impl Vault {
         } else {
             match confirmed_record(&env, &s) {
                 Ok(_) => return Err(Error::NotVoidable),
+                // A missing record is not final: an oracle posts a slot's
+                // record some seconds after the slot. Voiding on it inside the
+                // fix window would let either side cancel a fixing before the
+                // record lands, so only the closed window voids a missing one.
+                Err(Error::NoRecord | Error::GuardMissing) => return Err(Error::NotVoidable),
+                // A frozen or diverging record is already posted and final.
                 Err(e) => e,
             }
         };
