@@ -5,9 +5,10 @@
 //
 // Reads the vault, the public series and the paid round-trip cover by simulating read-only
 // contract calls, then recomputes the cover's payout from the Reflector oracle's own record for
-// the expiry slot and checks it matches what the vault paid.
+// the expiry slot (live while the oracle keeps it, then from the fix transaction's trace) and checks
+// it matches what the vault paid.
 import { readFileSync } from "node:fs";
-import { Account, BASE_FEE, Contract, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Account, BASE_FEE, Contract, TransactionBuilder, humanizeEvents, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 
 const deployment = JSON.parse(readFileSync(new URL("../deployments/testnet.json", import.meta.url), "utf8"));
 const RPC = "https://soroban-testnet.stellar.org";
@@ -58,8 +59,22 @@ check(cover.max_payout === (cover.notional * (t.bound - t.strike)) / 10n ** 14n,
 // The oracle's own record for the expiry slot, read independently of the vault.
 const record = await read(FIAT_ORACLE, "price", eur, u64(t.expiry));
 if (!record) {
-  console.log("\nThe oracle no longer holds the expiry record (Reflector keeps about 21 hours of history).");
-  console.log("The fixing is still stored in the series above, and the fix transaction is in docs/evidence/E-007.");
+  // Reflector keeps about 21 hours of history, so after that the record is read from the network's
+  // own trace of the fix transaction: every call the vault made to the oracle and what it returned.
+  console.log("\nThe oracle no longer holds the expiry record (Reflector keeps about 21 hours of history),");
+  console.log("so it is read from the fix transaction's trace, as the network recorded it.");
+  const fixHash = deployment.txs.fix;
+  const traced = JSON.parse(readFileSync(new URL(`../docs/evidence/E-007/fix-${fixHash.slice(0, 8)}.rpc.json`, import.meta.url), "utf8"));
+  check(traced.txHash === fixHash && traced.status === "SUCCESS", `the saved trace is of the fix transaction ${fixHash.slice(0, 12)}…, which succeeded`);
+  const onLedger = await fetch(`https://horizon-testnet.stellar.org/transactions/${fixHash}`).then((r) => r.json());
+  check(onLedger.successful === true && onLedger.ledger === traced.ledger, `Horizon confirms that transaction succeeded in ledger ${traced.ledger}`);
+  const events = humanizeEvents(traced.diagnosticEventsXdr.map((e) => xdr.DiagnosticEvent.fromXdr(e, "base64")));
+  const ret = events.find((e) => e.contractId === FIAT_ORACLE && e.topics[0] === "fn_return" && e.topics[1] === "price" && e.data?.timestamp === t.expiry);
+  if (!ret) check(false, "the trace holds the oracle's answer for the expiry slot");
+  else {
+    console.log(`Reflector fiat EUR answered the vault, for ${utc(ret.data.timestamp)}: ${px(ret.data.price)}`);
+    check(ret.data.price === series.fixing_price && ret.data.timestamp === series.fixing_timestamp, "the vault's fixing is the oracle's record for the expiry slot");
+  }
 } else {
   console.log(`\nReflector fiat EUR record for ${utc(record.timestamp)}: ${px(record.price)}`);
   check(record.price === series.fixing_price && record.timestamp === series.fixing_timestamp, "the vault's fixing is the oracle's record for the expiry slot");
