@@ -466,12 +466,41 @@ fn a_valid_record_cannot_be_voided() {
 }
 
 #[test]
-fn a_missing_expiry_record_voids_the_series() {
+fn a_missing_expiry_record_voids_only_when_the_window_closes() {
     let s = setup();
     let (id, cover, _, q) = bought(&s, &eur_call(&s));
     assert_eq!(s.vault.try_fix(&id), Err(Ok(Error::NoRecord)));
-    assert_eq!(s.vault.void(&id), Error::NoRecord as u32);
+    // Not yet posted is not final: nobody can void inside the window.
+    assert_eq!(s.vault.try_void(&id), Err(Ok(Error::NotVoidable)));
+    s.env.ledger().set_timestamp(EXP + FIX_WINDOW_SECONDS + 1);
+    assert_eq!(s.vault.void(&id), Error::FixWindowClosed as u32);
     assert_eq!(s.vault.claim(&cover), q.premium);
+}
+
+#[test]
+fn nobody_can_void_before_the_expiry_record_lands() {
+    // Found by review, 2026-12-18: Reflector posts a slot's record about 25 s
+    // after the slot. In that gap a void must be refused, and the fixing must
+    // go ahead once the record is posted.
+    let s = setup();
+    let (id, cover, _, _) = bought(&s, &eur_call(&s));
+    s.env.ledger().set_timestamp(EXP + 1);
+    assert_eq!(s.vault.try_void(&id), Err(Ok(Error::NotVoidable)));
+    history(&s, &s.oracle, &s.eur, px(109_500));
+    s.env.ledger().set_timestamp(EXP + 30);
+    assert_eq!(s.vault.fix(&id), px(109_500));
+    assert_eq!(s.vault.series(&id).status, SeriesStatus::Fixed);
+    assert!(s.vault.claim(&cover) > 0);
+
+    // The same holds for a guard record not yet posted.
+    let s = setup();
+    let g = TestOracleClient::new(&s.env, &s.env.register(TestOracle, ()));
+    let (id, _, _, _) = bought(&s, &guarded(&s, &g, 30));
+    history(&s, &s.oracle, &s.eur, px(109_500));
+    assert_eq!(s.vault.try_void(&id), Err(Ok(Error::NotVoidable)));
+    let eurc = OracleAsset::Other(Symbol::new(&s.env, "EURC"));
+    g.set_at(&eurc, &EXP, &px(109_500));
+    assert_eq!(s.vault.fix(&id), px(109_500));
 }
 
 #[test]
